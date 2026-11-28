@@ -440,9 +440,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const fromK=()=>Math.round((new Date(pf.from+"T12:00:00")-new Date(S.value.start+"T12:00:00"))/864e5);
   const pfCount=computed(()=>days.value.filter(d=>!pf.past||d.k>=todayIdx.value).length);
   function openPattern(i){
-    const c=S.value.cells[i],seen=new Set(),worked=new Set();
-    days.value.forEach(d=>{seen.add(d.dow);if(c[d.k])worked.add(d.dow)});
-    Object.assign(pf,{open:true,i,off:[...seen].filter(w=>!worked.has(w)),h:c.find(v=>v&&parse(v))||"8-20",past:false,mode:"week",w:5,o:2,from:isoOf(Math.min(Math.max(todayIdx.value,0),nd.value-1))})}
+    const c=S.value.cells[i];
+    Object.assign(pf,{open:true,i,off:[],h:c.find(v=>v&&parse(v))||"8-20",past:false,mode:"week",w:5,o:2,from:isoOf(Math.min(Math.max(todayIdx.value,0),nd.value-1))})}
   const toggleOff=n=>{const j=pf.off.indexOf(n);if(j>=0)pf.off.splice(j,1);else pf.off.push(n)};
   const pfHint=computed(()=>{
     if(pf.mode==="week")return"Будет заполнено дней: "+pfCount.value+". Выбранные дни недели станут выходными, в остальные проставится указанное время.";
@@ -458,7 +457,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       const n=w+o;for(let k=Math.max(f,0);k<nd.value;k++)c[k]=(((k-f)%n)+n)%n<w?pf.h:"";
       touch();pf.open=false;return toast("График "+w+"/"+o+" проставлен с выбранной даты.")}
     days.value.forEach(d=>{if(pf.past&&d.k<todayIdx.value)return;c[d.k]=pf.off.includes(d.dow)?"":pf.h});
-    touch();pf.open=false;toast("График курьера заполнен.")}
+    touch();pf.open=false;pf.off=[];toast("График курьера заполнен.")}
   const tel=p=>(p||"").replace(/[^\d+]/g,"");
   const touch=()=>{dirty.value=true;jset(KD,S.value)};
   const saveO=()=>jset(KO,O),saveG=()=>jset(KG,G);
@@ -474,7 +473,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     if(!G.repo||!G.token)return toast("Укажите репозиторий и токен в настройках GitHub.",true);
     busy.value=true;
     try{await putFile("data/schedule.json",JSON.stringify(S.value,null,1),"Update schedule");
-      localStorage.removeItem(KD);dirty.value=false;toast("Опубликовано. Страница обновится через 1–2 минуты.");
+      localStorage.removeItem(KD);dirty.value=false;toast("Опубликовано. У курьеров изменения появятся через 1–2 минуты.");
     }catch(e){toast("Не удалось опубликовать (код "+e.message+"). Проверьте репозиторий, ветку и права токена.",true)}
     busy.value=false}
   const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
@@ -513,7 +512,10 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false}});
     window.addEventListener("mouseup",()=>{dragging=false});
     window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth()});
-    let d=null;try{const r=await fetch("data/schedule.json?"+Date.now());if(r.ok)d=await r.json()}catch(e){}
+    let d=null;
+    if(admin.value&&G.repo&&G.token){
+      try{const r=await fetch("https://api.github.com/repos/"+G.repo+"/contents/data/schedule.json?ref="+encodeURIComponent(G.branch||"main"),{cache:"no-store",headers:{Authorization:"Bearer "+G.token,Accept:"application/vnd.github.raw+json"}});if(r.ok)d=await r.json()}catch(e){}}
+    if(!d){try{const r=await fetch("data/schedule.json?"+Date.now(),{cache:"no-store"});if(r.ok)d=await r.json()}catch(e){}}
     d=d||sample();
     if(admin.value){const dr=jget(KD,null);if(dr&&dr.cells){d=dr;dirty.value=true;toast("Загружен несохранённый черновик.")}}
     d.phones=d.phones||[];while(d.phones.length<d.names.length)d.phones.push("");
