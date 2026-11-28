@@ -109,6 +109,11 @@ tr.me td.sticky{background:linear-gradient(rgba(125,139,255,.2),rgba(125,139,255
 tr.dragging td{opacity:.4}
 tr.dt-up td{box-shadow:inset 0 3px 0 var(--acc)}tr.dt-down td{box-shadow:inset 0 -3px 0 var(--acc)}
 .hr{white-space:nowrap;min-width:108px}
+.wk{display:flex;flex-wrap:wrap;gap:6px}.wd{min-width:48px;height:44px;border-radius:10px;font-weight:500}
+.wd.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px}
+.dt{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);padding:0 12px;font:inherit}
+.selbar label{display:flex;align-items:center;gap:6px;font-size:13px}
 .chip.done{opacity:.45}th.past{opacity:.65}
 .today{height:40px;padding:0 14px;margin:0 0 12px 8px;font-weight:500;color:var(--acc)}
 .nm{width:140px;min-width:140px;max-width:140px}
@@ -215,7 +220,7 @@ tr.dt-up td{box-shadow:inset 0 3px 0 var(--acc)}tr.dt-down td{box-shadow:inset 0
         <div class="tw" :class="{selmode:selMode}"><table>
           <thead><tr><th class="sticky nm ed">Курьер</th><th class="sticky ph ed">Телефон</th><th>Категория</th><th>Комментарий</th><th v-for="d in vdays" :key="d.k" :data-k="d.k" :class="{we:d.we,fri:d.fri,clk:selMode,past:d.k<todayIdx}" @click="selMode&&toggleCol(d.k)">{{d.label}}<small>{{d.wd}}</small></th><th></th></tr></thead>
           <tbody v-for="g in groups" :key="g.id" v-show="g.rows.length"><tr class="grp"><th :colspan="vdays.length+5"><span class="gt">{{g.icon}} {{g.name}} <span class="cn">{{g.rows.length}}</span></span></th></tr><tr v-for="i in g.rows" :key="i" :class="{dragging:drag.from===i,'dt-up':drag.over===i&&drag.from>i,'dt-down':drag.over===i&&drag.from<i}" @dragover="dragOver(i,$event)" @drop.prevent="dropRow(i)">
-            <td class="sticky name nm ed" :class="{clk:selMode}" @click="selMode&&toggleRow(i)"><div v-if="!selMode" class="nmw"><span class="grab" draggable="true" title="Перетащите, чтобы поменять порядок" aria-label="Перетащить курьера" @dragstart="dragStart(i,$event)" @dragend="dragEnd">⠿</span><input v-model="S.names[i]" @change="touch"></div><span v-else class="cv">{{S.names[i]}}</span></td>
+            <td class="sticky name nm ed" :class="{clk:selMode}" @click="selMode&&toggleRow(i)"><div v-if="!selMode" class="nmw"><span class="grab" draggable="true" title="Перетащите, чтобы поменять порядок" aria-label="Перетащить курьера" @dragstart="dragStart(i,$event)" @dragend="dragEnd">⠿</span><input v-model="S.names[i]" @change="touch"><button class="ib sm" type="button" aria-label="Заполнить график курьера" title="Заполнить график по шаблону" @click="openPattern(i)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></button></div><span v-else class="cv">{{S.names[i]}}</span></td>
             <td class="sticky ph ed"><input type="tel" v-model.trim="S.phones[i]" style="width:100%;min-width:0" @change="touch"></td>
             <td><select v-model="S.cats[i]" @change="touch"><option v-for="c in CATS" :key="c.id" :value="c.id">{{c.name}}</option></select></td>
             <td><input v-model="S.comments[i]" placeholder="Комментарий" style="min-width:240px;text-align:left;padding-left:8px" @change="touch"></td>
@@ -269,6 +274,32 @@ tr.dt-up td{box-shadow:inset 0 3px 0 var(--acc)}tr.dt-down td{box-shadow:inset 0
   </Transition>
   <footer class="foot"><a v-if="!admin" href="#/admin">Редактор</a></footer>
   <Transition name="fade">
+    <div v-if="pf.open" class="modal" @click.self="pf.open=false">
+      <div class="mbox">
+        <b>Автозаполнение графика</b>
+        <div>{{S.names[pf.i]}}</div>
+        <div class="seg" style="margin:0"><button class="tab" :class="{on:pf.mode==='week'}" @click="pf.mode='week'">По дням недели</button><button class="tab" :class="{on:pf.mode==='cycle'}" @click="pf.mode='cycle'">Чередование дней</button></div>
+        <template v-if="pf.mode==='week'">
+          <div class="lab">Выходные дни</div>
+          <div class="wk"><button v-for="w in WK" :key="w.n" class="wd" :class="{on:pf.off.includes(w.n)}" :aria-pressed="pf.off.includes(w.n)" @click="toggleOff(w.n)">{{w.t}}</button></div>
+        </template>
+        <template v-else>
+          <div class="lab">Начиная с даты</div>
+          <input class="dt" type="date" v-model="pf.from" :min="S.start" :max="lastDay">
+          <div class="lab">Схема: рабочих / выходных</div>
+          <div class="wk"><button v-for="c in CYC" :key="c.t" class="wd" :class="{on:pf.w===c.w&&pf.o===c.o}" @click="pf.w=c.w;pf.o=c.o">{{c.t}}</button></div>
+          <div class="selbar"><label>Рабочих <input type="number" min="1" max="30" v-model.number="pf.w" style="width:64px"></label><label>Выходных <input type="number" min="0" max="30" v-model.number="pf.o" style="width:64px"></label></div>
+        </template>
+        <div class="lab">Рабочее время</div>
+        <div class="selbar"><input v-model.trim="pf.h" placeholder="Напр. 8-20" style="width:140px"></div>
+        <label v-if="pf.mode==='week'" class="chk"><input type="checkbox" v-model="pf.past"> Не менять прошедшие дни</label>
+        <div class="hint" style="margin:0">{{pfHint}}</div>
+        <button class="pub" @click="applyPattern">ОК</button>
+        <button @click="pf.open=false">Отмена</button>
+      </div>
+    </div>
+  </Transition>
+  <Transition name="fade">
     <div v-if="popup!==null&&S.names[popup]!==undefined" class="modal" @click.self="popup=null">
       <div class="mbox">
         <b>{{S.names[popup]}}</b>
@@ -302,7 +333,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const editor=computed(()=>admin.value&&(isFile||auth.value==="ok"));
   const cur=computed(()=>editor.value?tab.value:0);
   const days=computed(()=>S.value?Array.from({length:nd.value},(_,k)=>{const d=new Date(S.value.start+"T12:00:00");d.setDate(d.getDate()+k);
-    return{k,label:String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0"),wd:WD[d.getDay()],we:d.getDay()%6===0,fri:d.getDay()===5}}):[]);
+    return{k,label:String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0"),wd:WD[d.getDay()],we:d.getDay()%6===0,fri:d.getDay()===5,dow:d.getDay()}}):[]);
   const now=ref(new Date());
   const todayIdx=computed(()=>{if(!S.value)return 0;const t=new Date(now.value);t.setHours(12,0,0,0);return Math.round((t-new Date(S.value.start+"T12:00:00"))/864e5)});
   const ended=(k,v)=>{const p=parse(v);if(!p)return false;const d=new Date(S.value.start+"T00:00:00");d.setDate(d.getDate()+k+(p[0]<p[1]?0:1));d.setHours(p[1],0,0,0);return now.value>=d};
@@ -401,6 +432,33 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const dragEnd=()=>{drag.from=null;drag.over=null};
   function moveCourier(a,b){["names","phones","cats","cells","comments"].forEach(k=>{const arr=S.value[k];if(!arr)return;const[x]=arr.splice(a,1);arr.splice(b,0,x)});sel.clear();touch()}
   function dropRow(i){const a=drag.from;dragEnd();if(a===null||a===i||S.value.cats[a]!==S.value.cats[i])return;moveCourier(a,i)}
+  const WK=[{n:1,t:"Пн"},{n:2,t:"Вт"},{n:3,t:"Ср"},{n:4,t:"Чт"},{n:5,t:"Пт"},{n:6,t:"Сб"},{n:0,t:"Вс"}];
+  const CYC=[{t:"3/1",w:3,o:1},{t:"2/2",w:2,o:2},{t:"5/2",w:5,o:2}];
+  const pf=reactive({open:false,i:-1,off:[],h:"8-20",past:false,mode:"week",w:5,o:2,from:""});
+  const isoOf=k=>{const dt=new Date(S.value.start+"T12:00:00");dt.setDate(dt.getDate()+k);return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0")};
+  const lastDay=computed(()=>S.value?isoOf(nd.value-1):"");
+  const fromK=()=>Math.round((new Date(pf.from+"T12:00:00")-new Date(S.value.start+"T12:00:00"))/864e5);
+  const pfCount=computed(()=>days.value.filter(d=>!pf.past||d.k>=todayIdx.value).length);
+  function openPattern(i){
+    const c=S.value.cells[i],seen=new Set(),worked=new Set();
+    days.value.forEach(d=>{seen.add(d.dow);if(c[d.k])worked.add(d.dow)});
+    Object.assign(pf,{open:true,i,off:[...seen].filter(w=>!worked.has(w)),h:c.find(v=>v&&parse(v))||"8-20",past:false,mode:"week",w:5,o:2,from:isoOf(Math.min(Math.max(todayIdx.value,0),nd.value-1))})}
+  const toggleOff=n=>{const j=pf.off.indexOf(n);if(j>=0)pf.off.splice(j,1);else pf.off.push(n)};
+  const pfHint=computed(()=>{
+    if(pf.mode==="week")return"Будет заполнено дней: "+pfCount.value+". Выбранные дни недели станут выходными, в остальные проставится указанное время.";
+    const f=fromK();if(!pf.from||isNaN(f)||f>=nd.value)return"Выберите дату в пределах графика.";
+    return"Будет заполнено дней: "+(nd.value-Math.max(f,0))+" (с выбранной даты до конца графика). Сначала идут "+(pf.w||0)+" рабочих, затем "+(pf.o||0)+" выходных, и так по кругу. Дни до этой даты не меняются."});
+  function applyPattern(){
+    if(!parse(pf.h))return toast("Укажите время в формате 8-20 или 20-8.",true);
+    const c=S.value.cells[pf.i];
+    if(pf.mode==="cycle"){
+      const w=Math.floor(+pf.w)||0,o=Math.max(0,Math.floor(+pf.o)||0),f=fromK();
+      if(w<1)return toast("Укажите число рабочих дней (от 1).",true);
+      if(!pf.from||isNaN(f)||f>=nd.value)return toast("Выберите дату в пределах графика.",true);
+      const n=w+o;for(let k=Math.max(f,0);k<nd.value;k++)c[k]=(((k-f)%n)+n)%n<w?pf.h:"";
+      touch();pf.open=false;return toast("График "+w+"/"+o+" проставлен с выбранной даты.")}
+    days.value.forEach(d=>{if(pf.past&&d.k<todayIdx.value)return;c[d.k]=pf.off.includes(d.dow)?"":pf.h});
+    touch();pf.open=false;toast("График курьера заполнен.")}
   const tel=p=>(p||"").replace(/[^\d+]/g,"");
   const touch=()=>{dirty.value=true;jset(KD,S.value)};
   const saveO=()=>jset(KO,O),saveG=()=>jset(KG,G);
@@ -452,7 +510,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   onMounted(async()=>{
     checkAuth();
     setInterval(()=>{now.value=new Date()},60000);
-    window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false}});
+    window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false}});
     window.addEventListener("mouseup",()=>{dragging=false});
     window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth()});
     let d=null;try{const r=await fetch("data/schedule.json?"+Date.now());if(r.ok)d=await r.json()}catch(e){}
@@ -464,6 +522,6 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     delete d.requests;delete d.reqUrl;delete d.contact;d.comments=d.comments||[];while(d.comments.length<d.names.length)d.comments.push("");
     if(admin.value&&!d.comments.some(Boolean)&&CM.some(Boolean)){CM.forEach((v,i)=>{if(i<d.comments.length)d.comments[i]=v||""});dirty.value=true;toast("Комментарии перенесены в публичные данные. Нажмите «Опубликовать на GitHub».")}
     S.value=d;setTimeout(()=>scrollToday(false),400)});
-  return{cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,shiftStart,testGh,copyCol,popup,vdays,ended,nd,applyDays,gr,saveGr,planTxt,pasteDay,pasteText,pasteColumn,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
+  return{CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,shiftStart,testGh,copyCol,popup,vdays,ended,nd,applyDays,gr,saveGr,planTxt,pasteDay,pasteText,pasteColumn,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
 }}).mount("#app");
 </script></body></html>
