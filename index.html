@@ -126,7 +126,8 @@ tr.dt-up td{box-shadow:inset 0 3px 0 var(--acc)}tr.dt-down td{box-shadow:inset 0
 .toast-enter-active,.toast-leave-active{transition:all .3s}
 .toast-enter-from,.toast-leave-to{opacity:0;transform:translate(-50%,20px)}
 .dirty{color:#d97706;font-size:13px}
-.foot{text-align:center;margin-top:20px;font-size:12px}.foot a{color:var(--mut)}
+.foot{text-align:center;margin-top:20px;font-size:12px}.ver{margin-top:6px;color:var(--mut);opacity:.7}
+.foot a{color:var(--mut)}
 .gate form{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.gate input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px}
 .loading{padding:40px;text-align:center;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -272,7 +273,7 @@ tr.dt-up td{box-shadow:inset 0 3px 0 var(--acc)}tr.dt-down td{box-shadow:inset 0
       </template>
     </div>
   </Transition>
-  <footer class="foot"><a v-if="!admin" href="#/admin">Редактор</a></footer>
+  <footer class="foot"><a v-if="!admin" href="#/admin">Редактор</a><div class="ver">Версия {{BUILD}}</div></footer>
   <Transition name="fade">
     <div v-if="pf.open" class="modal" @click.self="pf.open=false">
       <div class="mbox">
@@ -318,6 +319,7 @@ const KO="courier-orders-v1",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
 const sample=()=>{const names=[],cells=[];for(let i=0;i<8;i++){names.push("Курьер "+(i+1));cells.push(Array.from({length:DAYS},(_,k)=>(k+i)%4<2?(i>=4?"20-8":"8-20"):""))}
   return{start:new Date().toISOString().slice(0,10),names,phones:names.map(()=>""),cells,norm:3}};
+const BUILD="2026-11-28-3";
 const CATS=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -444,7 +446,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     Object.assign(pf,{open:true,i,off:[],h:c.find(v=>v&&parse(v))||"8-20",past:false,mode:"week",w:5,o:2,from:isoOf(Math.min(Math.max(todayIdx.value,0),nd.value-1))})}
   const toggleOff=n=>{const j=pf.off.indexOf(n);if(j>=0)pf.off.splice(j,1);else pf.off.push(n)};
   const pfHint=computed(()=>{
-    if(pf.mode==="week")return"Будет заполнено дней: "+pfCount.value+". Выбранные дни недели станут выходными, в остальные проставится указанное время.";
+    if(pf.mode==="week")return"Выбрано выходных дней недели: "+pf.off.length+". Будет заполнено дней: "+pfCount.value+". Выбранные дни недели станут выходными, в остальные проставится указанное время.";
     const f=fromK();if(!pf.from||isNaN(f)||f>=nd.value)return"Выберите дату в пределах графика.";
     return"Будет заполнено дней: "+(nd.value-Math.max(f,0))+" (с выбранной даты до конца графика). Сначала идут "+(pf.w||0)+" рабочих, затем "+(pf.o||0)+" выходных, и так по кругу. Дни до этой даты не меняются."});
   function applyPattern(){
@@ -524,6 +526,6 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     delete d.requests;delete d.reqUrl;delete d.contact;d.comments=d.comments||[];while(d.comments.length<d.names.length)d.comments.push("");
     if(admin.value&&!d.comments.some(Boolean)&&CM.some(Boolean)){CM.forEach((v,i)=>{if(i<d.comments.length)d.comments[i]=v||""});dirty.value=true;toast("Комментарии перенесены в публичные данные. Нажмите «Опубликовать на GitHub».")}
     S.value=d;setTimeout(()=>scrollToday(false),400)});
-  return{CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,shiftStart,testGh,copyCol,popup,vdays,ended,nd,applyDays,gr,saveGr,planTxt,pasteDay,pasteText,pasteColumn,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
+  return{BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,shiftStart,testGh,copyCol,popup,vdays,ended,nd,applyDays,gr,saveGr,planTxt,pasteDay,pasteText,pasteColumn,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
 }}).mount("#app");
 </script></body></html>
