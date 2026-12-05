@@ -180,6 +180,10 @@ tr.dt-up td{box-shadow:inset 0 3px 0 var(--acc)}tr.dt-down td{box-shadow:inset 0
 .mnav .sq2{width:36px}.mlabel{min-width:150px}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .navrow{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
+.two td.oin input{width:100%;min-width:46px;text-align:center;border:0;background:transparent;padding:4px;font-size:13px}
+.two th input{width:100%;min-width:100px}
+.mini{display:inline-flex;align-items:center;gap:4px;margin-top:3px;padding:2px 8px;height:22px;border-radius:8px;font-size:11px;font-weight:600;color:var(--acc);background:rgba(125,139,255,.12);border:1px solid rgba(125,139,255,.4);box-shadow:none}
+.mini:hover:not(:disabled){background:rgba(125,139,255,.22);transform:none;box-shadow:none}
 </style></head><body><div id="app"></div><script type="text/x-template" id="tpl">
 <div v-if="!S" class="loading">Загрузка…</div>
 <div v-else class="shell">
@@ -227,7 +231,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
   </section>
   <section v-if="editor&&cur===0" class="params">
     <div v-if="editMode" class="grp"><div class="lab">Курьеры</div>
-      <div class="row"><button class="add" @click="addCourier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Добавить курьера</button><button class="add alt" @click="openPs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 12h8M8 16h5"/></svg>Вставить график из таблицы</button><span class="cnt">{{info}}</span></div></div>
+      <div class="row"><button class="add" @click="addCourier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Добавить курьера</button><span class="cnt">{{info}}</span></div></div>
+    <div v-if="editMode" class="grp"><div class="lab">Изменения</div>
+      <div class="row"><button class="add alt" :disabled="!undoN" @click="undo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>Отменить<span v-if="undoN"> ({{undoN}})</span></button></div></div>
     <span v-else class="cnt">Просмотр: так график видят курьеры. Включите «Редактировать», чтобы менять смены.</span>
     <button class="sw" role="switch" :aria-checked="editMode" @click="editMode=!editMode"><i :class="{on:editMode}"></i>Редактировать</button>
     <button v-if="editMode" class="sw" style="margin-left:0" role="switch" :aria-checked="selMode" @click="toggleSelMode"><i :class="{on:selMode}"></i>Выделить ячейки</button>
@@ -280,46 +286,32 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
         <div v-else class="hint">Красным — неверный формат. Пусто — выходной. Можно вставить блок из Excel или Google Таблиц: встаньте в ячейку и нажмите Ctrl+V (Cmd+V). Если в первом столбце вставляемого блока стоят ФИО, строки сопоставятся с курьерами по именам.</div>
       </template>
 
-      <template v-else-if="cur===3">
-        <div class="mrow"><span class="mnav"><button class="today sq2" aria-label="Предыдущий месяц" @click="shiftMonth(-1)">‹</button><b class="mlabel">{{monthLabel}}</b><button class="today sq2" aria-label="Следующий месяц" @click="shiftMonth(1)">›</button></span></div>
-        <div class="card selbar">
-          <b>Вставка столбцом</b>
-          <select v-model.number="pasteDay"><option v-for="d in days" :key="d.k" :value="d.k">{{d.label}} {{d.wd}}</option></select>
-          <textarea v-model="pasteText" rows="3" placeholder="Вставьте сюда данные из другой таблицы: значения с 00:00 до 23:00 столбцом" style="flex:1;min-width:240px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 8px;font:inherit"></textarea>
-          <button class="pub" :disabled="!pasteText.trim()" @click="pasteColumn">Вставить в столбец</button>
-          <span class="hint" style="margin:0;width:100%">Либо скопируйте столбец в другой таблице, встаньте в первую ячейку нужного дня в таблице ниже и нажмите Ctrl+V (Cmd+V).</span>
-        </div>
-        <div class="tw"><table>
-          <thead><tr><th class="sticky">Час</th><th v-for="d in days" :key="d.k" :class="{we:d.we,fri:d.fri}">{{d.label}}<small>{{d.wd}}</small></th></tr></thead>
-          <tbody><tr v-for="h in 24" :key="h">
-            <th class="sticky">{{String(h-1).padStart(2,"0")}}:00</th>
-            <td v-for="k in nd" :key="k" :class="dcl(k-1)"><input inputmode="numeric" :value="oGet(k-1,h-1)" @input="oSet(k-1,h-1,$event.target.value)" @paste="onPaste(k-1,h-1,$event)"></td>
-          </tr></tbody>
-        </table></div>
-        <div class="hint">Заказы хранятся только в этом браузере и в репозиторий не попадают.</div>
-      </template>
-
       <template v-else>
         <div class="mrow"><span class="mnav"><button class="today sq2" aria-label="Предыдущий месяц" @click="shiftMonth(-1)">‹</button><b class="mlabel">{{monthLabel}}</b><button class="today sq2" aria-label="Следующий месяц" @click="shiftMonth(1)">›</button></span></div>
         <div class="card selbar">
           <label>Общий прирост заказов, %: <input type="number" step="1" v-model.number="gr.all" @change="saveGr" style="width:80px"></label>
-          <span class="hint" style="margin:0;flex:1;min-width:220px">Заказы берутся из вкладки «Заказы по часам» и умножаются на (1 + прирост/100). Например, было 200, прирост 10% — считаем 220. Для отдельного дня впишите свой процент в строке «Прирост, %» ниже.</span>
+          <span class="hint" style="margin:0;flex:1;min-width:220px">Заказы вносятся в колонку «Заказов»: скопируйте количество заказов по часам из 1С и нажмите «Вставить» над нужным днём (или встаньте в первую ячейку и нажмите Ctrl+V). Заказы в расчёте умножаются на (1 + прирост/100): было 200, прирост 10% — считаем 220. Для отдельного дня впишите свой процент в строке «Прирост, %».</span>
         </div>
         <div class="tw"><table class="two">
           <thead>
-            <tr><th class="sticky" rowspan="2">Час</th><th v-for="d in days" :key="d.k" colspan="2" :class="{we:d.we,fri:d.fri}">{{d.label}}<small>{{d.wd}}</small></th></tr>
-            <tr><template v-for="d in days" :key="d.k"><th :class="{we:d.we,fri:d.fri}"><small>Курьеров <button class="cp" title="Копировать столбец «Курьеров»" @click="copyCol(d.k,'c')">⧉</button></small></th><th :class="{we:d.we,fri:d.fri}"><small>Заказов на курьера <button class="cp" title="Копировать столбец «Заказов на курьера»" @click="copyCol(d.k,'r')">⧉</button></small></th></template></tr>
-            <tr><th class="sticky">Прирост, %</th><th v-for="d in days" :key="d.k" colspan="2" :class="{we:d.we,fri:d.fri}"><input type="number" step="1" :value="grGet(d.k)" :placeholder="gr.all||0" @input="grSet(d.k,$event.target.value)"></th></tr>
+            <tr><th class="sticky" rowspan="3">Час</th><th v-for="d in days" :key="d.k" colspan="3" :class="{we:d.we,fri:d.fri}">{{d.label}}<small>{{d.wd}}</small></th></tr>
+            <tr><template v-for="d in days" :key="d.k">
+              <th :class="{we:d.we,fri:d.fri}"><small>Курьеров <button class="cp" title="Копировать столбец «Курьеров»" @click="copyCol(d.k,'c')">⧉</button></small></th>
+              <th :class="{we:d.we,fri:d.fri}"><small>Заказов <button class="cp" title="Копировать столбец «Заказов»" @click="copyCol(d.k,'o')">⧉</button></small><button class="mini" title="Вставить заказы из буфера обмена (например, из 1С)" @click="pasteOrders(d.k)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Вставить</button></th>
+              <th :class="{we:d.we,fri:d.fri}"><small>На курьера <button class="cp" title="Копировать столбец «На курьера»" @click="copyCol(d.k,'r')">⧉</button></small></th>
+            </template></tr>
+            <tr><th v-for="d in days" :key="d.k" colspan="3" :class="{we:d.we,fri:d.fri}"><input type="number" step="1" :value="grGet(d.k)" :placeholder="'прирост '+(gr.all||0)+'%'" @input="grSet(d.k,$event.target.value)"></th></tr>
           </thead>
           <tbody><tr v-for="h in 24" :key="h">
             <th class="sticky hr">{{String(h-1).padStart(2,"0")}}:00–{{String(h%24).padStart(2,"0")}}:00</th>
             <template v-for="k in nd" :key="k">
               <td class="cnt" :class="dcl(k-1)">{{cnt(k-1,h-1)}}</td>
-              <td class="heat" :class="dcl(k-1)" :style="heat(k-1,h-1)">{{ratio(k-1,h-1)}}<small>{{planTxt(k-1,h-1)}} зак.</small></td>
+              <td class="oin" :class="dcl(k-1)"><input inputmode="numeric" :value="oGet(k-1,h-1)" @input="oSet(k-1,h-1,$event.target.value)" @paste="onPaste(k-1,h-1,$event)"></td>
+              <td class="heat" :class="dcl(k-1)" :style="heat(k-1,h-1)">{{ratio(k-1,h-1)}}<small v-if="hasGr(k-1)">{{planTxt(k-1,h-1)}} зак.</small></td>
             </template>
           </tr></tbody>
         </table></div>
-        <div class="hint">В каждом дне два столбца: число курьеров на линии и заказов на одного курьера (с учётом прироста). Под числом — ожидаемое число заказов. Колонка — это смена: с {{cutH}}:00 этой даты до {{cutH}}:00 следующей. Строки выше {{cutH}}:00 (сверху, начиная с 00) — утро следующих суток, они показаны в колонке смены, которая их начала. Смена «20-8» в колонке даты идёт с 20:00 этой даты до 08:00 следующей, смена «01-08» — это утро следующих суток (с 01:00 до 08:00), она тоже стоит в колонке этой даты. Цвет ячейки: меньше 3 заказов на курьера — без цвета, от 3 — жёлтый, от 4 — оранжевый, от 5 — красный (∞ — заказы есть, курьеров нет).</div>
+        <div class="hint">Колонка даты — это смена: с 8:00 этой даты до 8:00 следующей, верхние строки (00–07) — утро следующих суток. «Заказов на курьера» считается с учётом прироста. Цвет: меньше 3 — без цвета, от 3 — жёлтый, от 4 — оранжевый, от 5 — красный. Заказы хранятся только в этом браузере.</div>
       </template>
     </div>
   </Transition>
@@ -351,18 +343,14 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     </div>
   </Transition>
   <Transition name="fade">
-    <div v-if="ps.open" class="modal" @click.self="ps.open=false">
+    <div v-if="op.open" class="modal" @click.self="op.open=false">
       <div class="mbox">
-        <b>Вставка графика из таблицы</b>
-        <p class="hint" style="margin:0">В Excel или Google Таблицах выделите ячейки со сменами, нажмите Ctrl+C, затем вставьте сюда (Ctrl+V). Строки — курьеры, столбцы — дни. Если в первом столбце стоят ФИО, строки сопоставятся с курьерами по именам.</p>
-        <textarea v-model="ps.text" rows="7" class="ta" placeholder="Вставьте скопированные ячейки"></textarea>
-        <div class="selbar">
-          <label>Начиная с даты <input class="dt" type="date" v-model="ps.from" :min="S.start" :max="lastDay"></label>
-          <label>Первый курьер <select v-model.number="ps.i"><option v-for="i in orderList" :key="i" :value="i">{{S.names[i]}}</option></select></label>
-        </div>
-        <div class="hint" style="margin:0">{{psInfo}}</div>
-        <button class="pub" :disabled="!ps.text.trim()" @click="applyPs">Вставить в график</button>
-        <button @click="ps.open=false">Закрыть</button>
+        <b>Вставка заказов за {{op.k>=0&&days[op.k]?days[op.k].label:""}}</b>
+        <p class="hint" style="margin:0">Скопируйте в 1С количество заказов по часам и вставьте сюда (Ctrl+V). Подойдёт столбец чисел с 00:00 до 23:00 либо таблица, где в первом столбце указан час.</p>
+        <textarea v-model="op.text" rows="7" class="ta" placeholder="Вставьте скопированные данные"></textarea>
+        <div class="hint" style="margin:0">{{opInfo}}</div>
+        <button class="pub" :disabled="!op.text.trim()" @click="applyOp">Вставить в колонку</button>
+        <button @click="op.open=false">Закрыть</button>
       </div>
     </div>
   </Transition>
@@ -392,11 +380,11 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 <Transition name="toast"><div v-if="msg" class="toast" :class="{err:isErr}">{{msg}}</div></Transition>
 </script><script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script><script>
 const {createApp,ref,reactive,computed,onMounted}=Vue;
-const KO="courier-orders-v2",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
 const sample=()=>{const names=[],cells=[];for(let i=0;i<8;i++){names.push("Курьер "+(i+1));cells.push(Array.from({length:DAYS},(_,k)=>(k+i)%4<2?(i>=4?"20-8":"8-20"):""))}
   return{start:new Date().toISOString().slice(0,10),names,phones:names.map(()=>""),cells,norm:3}};
-const BUILD="2026-12-03-2";
+const BUILD="2026-12-05-1";
 const CATS=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -429,7 +417,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const isFile=location.protocol==="file:",isAdm=()=>isFile||location.hash==="#/admin",admin=ref(isAdm()),tab=ref(0),me=ref(-1),dirty=ref(false),busy=ref(false),msg=ref(""),isErr=ref(false);
   let timer;
   const toast=(t,err=false,keep=false)=>{msg.value=t;isErr.value=err;clearTimeout(timer);if(!keep)timer=setTimeout(()=>msg.value="",6000)};
-  const tabs=[{id:0,name:"График"},{id:3,name:"Заказы по часам"},{id:2,name:"Нагрузка на курьера"}];
+  const tabs=[{id:0,name:"График"},{id:2,name:"Нагрузка на курьера"}];
   const auth=ref("checking"),pw=ref(""),pw2=ref(""),KS="courier-auth-ok";
   const editor=computed(()=>admin.value&&(isFile||auth.value==="ok"));
   const cur=computed(()=>editor.value?tab.value:0);
@@ -458,7 +446,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const oSet=(k,h,v)=>{const d=isoOf(k);(O[d]||(O[d]=Array(24).fill("")))[h]=String(v).trim();saveO()};
   const cut=()=>8;
   const cutH=computed(()=>cut());
-  const planBase=(k,h)=>{const kk=h>=cut()?k:k+1;return(+oGet(kk,h)||0)*(1+gOf(k)/100)};
+  const planBase=(k,h)=>(+oGet(k,h)||0)*(1+gOf(k)/100);
+  const hasGr=k=>gOf(k)!==0;
   const plan=(k,h)=>planBase(k,h);
   const cnt=(k,h)=>L.value[k]?L.value[k][h]:0;
   const planTxt=(k,h)=>+plan(k,h).toFixed(1);
@@ -480,8 +469,14 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const monthLabel=computed(()=>S.value?MONTHS[+S.value.start.slice(5,7)-1]+" "+S.value.start.slice(0,4):"");
   const shiftMonth=d=>{const m=addMonths(S.value.start,d);setWindow(m,daysInMonth(m))};
   const goToday=()=>{const m=monthStartISO(todayISO());if(S.value.start!==m)setWindow(m,daysInMonth(m));Vue.nextTick(()=>requestAnimationFrame(()=>scrollToday(true)))};
-  function serialize(pub){syncOut();const s=S.value,cut=cutoffISO();
-    return{v:2,couriers:s.ids.map((id,i)=>{const sh={},x=s.store[id]||{};Object.keys(x).sort().forEach(d=>{if(!pub||d>=cut)sh[d]=x[d]});return{id,name:s.names[i],phone:s.phones[i],cat:s.cats[i],comment:s.comments[i],shifts:sh}})}}
+  const serializeState=(st,pub,cut)=>({v:2,couriers:st.ids.map((id,i)=>{const sh={},x=st.store[id]||{};Object.keys(x).sort().forEach(d=>{if(!pub||d>=cut)sh[d]=x[d]});return{id,name:st.names[i],phone:st.phones[i],cat:st.cats[i],comment:st.comments[i],shifts:sh}})});
+  function serialize(pub){syncOut();return serializeState(S.value,pub,cutoffISO())}
+  const snap=()=>{syncOut();return JSON.stringify(serializeState(S.value,false,""))};
+  let baseline="",lastSnap="";
+  const undoStack=ref([]),undoN=computed(()=>undoStack.value.length);
+  const saveDraft=()=>{try{if(lastSnap===baseline)localStorage.removeItem(KD);else localStorage.setItem(KD,lastSnap)}catch(e){}};
+  function restore(str){const st=normalize(JSON.parse(str));st.start=S.value.start;S.value=st;buildCells();sel.clear();popup.value=null;phoneFor.value=null;pf.open=false}
+  function undo(){if(!undoStack.value.length)return;const prev=undoStack.value.pop();restore(prev);lastSnap=prev;dirty.value=prev!==baseline;saveDraft();toast("Изменение отменено")}
   let archLoaded=false,archRaw="{}";
   async function loadArchive(){
     if(archLoaded)return true;
@@ -516,26 +511,51 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       clip.forEach(p=>{const i=o[r0+p.dr],c=c0+p.dc;if(i!==undefined&&c<nd.value)S.value.cells[i][c]=p.v})}
     touch();toast("Вставлено")}
   function clearCells(){if(!sel.size)return;const o=order();selCells().forEach(x=>{S.value.cells[o[x.r]][x.c]=""});touch();toast("Очищено ячеек: "+sel.size)}
-  const pasteDay=ref(0),pasteText=ref("");
-  function parseGrid(t){const rows=t.replace(/\r/g,"").split("\n");while(rows.length&&rows[rows.length-1].trim()==="")rows.pop();
-    let g=rows.map(x=>x.split("\t").map(v=>v.trim().replace(",",".")));
-    const T=/^\d{1,2}:\d{2}$/;
-    if(g.length&&g[0].every(v=>v&&isNaN(+v)&&!T.test(v)))g.shift();
-    if(g.length&&g[0].length>1&&g.every(x=>T.test(x[0])))g=g.map(x=>x.slice(1));
-    return g}
-  function fillOrders(k0,h0,g){let n=0;g.forEach((row,dr)=>row.forEach((v,dc)=>{const k=k0+dc,h=h0+dr;if(k<nd.value&&h<24){oSet(k,h,v);n++}}));saveO();return n}
-  function pasteColumn(){const g=parseGrid(pasteText.value);if(!g.length)return toast("Нет данных для вставки.",true);
-    const n=fillOrders(pasteDay.value,0,g);toast("Вставлено значений: "+n);pasteText.value=""}
+  const HOURLBL=/^(\d{1,2})(?:[:.]\d{2})?(?:\s*[-–—]\s*\d{1,2}(?:[:.]\d{2})?)?$/;
+  const cleanNum=v=>{v=String(v==null?"":v).replace(/[\s\u00A0\u202F]/g,"").replace(",",".");return /^-?\d+(\.\d+)?$/.test(v)?String(+v):null};
+  function parseOrders(t){
+    const rows=t.replace(/\r/g,"").split("\n").filter(x=>x.trim()!=="");
+    let g=rows.map(x=>{if(x.includes("\t"))return x.split("\t").map(v=>v.trim());
+      const m=/^\s*(\d{1,2}(?:[:.]\d{2})?(?:\s*[-–—]\s*\d{1,2}(?:[:.]\d{2})?)?)\s+(-?[\d\s\u00A0]+(?:[.,]\d+)?)\s*$/.exec(x);
+      return m&&/[:–—-]/.test(m[1])?[m[1],m[2].trim()]:[x.trim()]});
+    while(g.length&&g[0].every(v=>v===""||(cleanNum(v)===null&&!HOURLBL.test(v))))g.shift();
+    const multi=g.length>0&&g.every(r=>r.length>=2);
+    const nums=multi?g.map(r=>cleanNum(r[0])):[];
+    const consecutive=multi&&g.length>=3&&nums.every(n=>n!==null)&&nums.every((n,i)=>+n===+nums[0]+i)&&(+nums[0]===0||+nums[0]===1);
+    const labeled=multi&&(consecutive||g.every(r=>/[:–—-]/.test(r[0])&&HOURLBL.test(r[0])));
+    const val=v=>v===""?"":cleanNum(v);
+    if(labeled)return{labeled:true,rows:g.map(r=>{const m=HOURLBL.exec(r[0]);return{h:m?+m[1]:null,vals:r.slice(1).map(val)}})};
+    return{labeled:false,rows:g.map(r=>({h:null,vals:r.map(val)}))}}
+  function applyOrders(t,k0,h0){
+    const p=parseOrders(t);let ok=0,bad=0;
+    if(p.labeled){
+      const nc=Math.max(0,...p.rows.map(r=>r.vals.length));
+      for(let dc=0;dc<nc&&k0+dc<nd.value;dc++)for(let h=0;h<24;h++)oSet(k0+dc,h,"");
+      p.rows.forEach(r=>{if(r.h==null||r.h>23)return;r.vals.forEach((v,dc)=>{if(k0+dc>=nd.value)return;if(v===null){bad++;return}oSet(k0+dc,r.h,v);ok++})})}
+    else p.rows.forEach((r,dr)=>{const h=h0+dr;if(h>23)return;r.vals.forEach((v,dc)=>{const k=k0+dc;if(k>=nd.value)return;if(v===null){bad++;return}oSet(k,h,v);ok++})});
+    return{ok,bad}}
+  const msgOrders=(r,k)=>"Заказы вставлены"+(k>=0?" в колонку "+days.value[k].label:"")+": "+r.ok+(r.bad?", пропущено (не числа): "+r.bad:"");
   function onPaste(k,h,e){const t=(e.clipboardData||window.clipboardData).getData("text");
-    if(!/[\n\t]/.test(t.trim()))return;
-    e.preventDefault();toast("Вставлено значений: "+fillOrders(k,h,parseGrid(t)))}
+    if(!/[\n\t]/.test(t.trim()))return;e.preventDefault();
+    const r=applyOrders(t,k,h);toast(msgOrders(r,k),!r.ok)}
+  const op=reactive({open:false,k:-1,text:""});
+  const opInfo=computed(()=>{if(!op.text.trim())return"Пока ничего не вставлено.";const p=parseOrders(op.text);let n=0,b=0;p.rows.forEach(r=>r.vals.forEach(v=>{if(v===null)b++;else n++}));
+    return"Найдено значений: "+n+(b?" (не числа, будут пропущены: "+b+")":"")+". "+(p.labeled?"Часы определены по первому столбцу.":"Значения лягут по порядку, начиная с 00:00.")});
+  async function pasteOrders(k){
+    try{const t=await navigator.clipboard.readText();
+      if(t&&t.trim()){const r=applyOrders(t,k,0);if(r.ok){toast(msgOrders(r,k));return}toast("В буфере нет чисел. Вставьте данные вручную.",true)}}
+    catch(e){}
+    Object.assign(op,{open:true,k,text:""})}
+  function applyOp(){const r=applyOrders(op.text,op.k,0);
+    if(!r.ok)return toast("Не нашёл чисел для вставки. Проверьте скопированные данные.",true);
+    op.open=false;toast(msgOrders(r,op.k))}
   async function copyText(t,msg){
     try{await navigator.clipboard.writeText(t);toast(msg)}
     catch(e){const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";document.body.appendChild(ta);ta.select();
       try{document.execCommand("copy");toast(msg)}catch(_){toast("Не удалось скопировать.",true)}ta.remove()}}
   function copyCol(k,kind){
-    const n=24,v=Array.from({length:n},(_,h)=>{if(kind==="c")return String(cnt(k,h));const x=q(k,h);return x===Infinity?"":String(+x.toFixed(1)).replace(".",",")});
-    copyText(v.join("\n"),"Скопирован столбец «"+(kind==="c"?"Курьеров":"Заказов на курьера")+"» за "+days.value[k].label+" ("+n+" знач.)")}
+    const n=24,v=Array.from({length:n},(_,h)=>{if(kind==="c")return String(cnt(k,h));if(kind==="o")return String(oGet(k,h)||"");const x=q(k,h);return x===Infinity?"":String(+x.toFixed(1)).replace(".",",")});
+    copyText(v.join("\n"),"Скопирован столбец «"+(kind==="c"?"Курьеров":kind==="o"?"Заказов":"На курьера")+"» за "+days.value[k].label+" ("+n+" знач.)")}
   const gearOpen=ref(false),showTok=ref(false),src=ref("");
   function resetDraft(){if(!confirm("Неопубликованные правки в этом браузере будут потеряны, график загрузится заново. Продолжить?"))return;localStorage.removeItem(KD);location.reload()}
   const dayOpts=computed(()=>[7,14,21,30].includes(nd.value)?[7,14,21,30]:[7,14,21,30,nd.value].sort((a,b)=>a-b));
@@ -604,25 +624,14 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     const t=(e.clipboardData||window.clipboardData).getData("text");if(!/[\n\t]/.test(t.trim()))return;e.preventDefault();
     const res=placeGrid(shiftGrid(t),i,k,false);touch();
     toast("Вставлено ячеек: "+res.ok+(res.bad?", пропущено из-за неверного формата: "+res.bad:""),!res.ok)}
-  const ps=reactive({open:false,text:"",from:"",i:0});
-  const orderList=computed(()=>S.value?groups.value.flatMap(g=>g.rows):[]);
-  const psK=()=>Math.round((new Date(ps.from+"T12:00:00")-new Date(S.value.start+"T12:00:00"))/864e5);
-  const openPs=()=>{const o=order();Object.assign(ps,{open:true,text:"",i:o.length?o[0]:0,from:isoOf(Math.min(Math.max(todayIdx.value,0),nd.value-1))})};
-  const psInfo=computed(()=>{
-    if(!ps.text.trim())return"Пока ничего не вставлено.";
-    const k=psK();if(isNaN(k)||k<0||k>=nd.value)return"Выберите дату в пределах месяца.";
-    const gg=shiftGrid(ps.text),r=placeGrid(gg,ps.i,k,true);
-    return"Строк: "+gg.g.length+". Значений для вставки: "+r.ok+(r.bad?" (неверных, будут пропущены: "+r.bad+")":"")+". "+(gg.byName?"Строки сопоставлены с курьерами по ФИО.":"Строки идут подряд по списку, начиная с выбранного курьера.")});
-  function applyPs(){
-    const k=psK();if(isNaN(k)||k<0||k>=nd.value)return toast("Выберите дату в пределах месяца.",true);
-    const r=placeGrid(shiftGrid(ps.text),ps.i,k,false);
-    if(!r.ok)return toast("Не нашёл подходящих смен. Проверьте, что вставлены ячейки со временем, например 8-20.",true);
-    touch();ps.open=false;toast("Вставлено ячеек: "+r.ok+(r.bad?", пропущено из-за неверного формата: "+r.bad:""))}
   const mark=markOf;
   const tel=p=>(p||"").replace(/[^\d+]/g,"");
-  const touch=()=>{dirty.value=true;jset(KD,serialize(false))};
+  const touch=()=>{const cur=snap();if(cur===lastSnap)return;undoStack.value.push(lastSnap);if(undoStack.value.length>40)undoStack.value.shift();lastSnap=cur;dirty.value=cur!==baseline;saveDraft()};
   const saveO=()=>jset(KO,O),saveG=()=>jset(KG,G);
-  const addCourier=()=>{const s=S.value,id=newId();s.ids.push(id);s.store[id]={};s.names.push("Курьер "+(s.names.length+1));s.phones.push("");s.comments.push("");s.cats.push("m");s.cells.push(Array(nd.value).fill(""));tab.value=1;touch()};
+  (()=>{if(localStorage.getItem(KO))return;const old=jget("courier-orders-v2",null);if(!old||typeof old!=="object")return;
+    Object.keys(old).forEach(d=>{const row=old[d];if(!Array.isArray(row))return;
+      for(let h=0;h<24;h++){const v=row[h];if(v===""||v==null)continue;const dd=h>=cut()?d:isoAdd(d,-1);(O[dd]||(O[dd]=Array(24).fill("")))[h]=v}});saveO()})();
+  const addCourier=()=>{const s=S.value,id=newId();s.ids.push(id);s.store[id]={};s.names.push("Курьер "+(s.names.length+1));s.phones.push("");s.comments.push("");s.cats.push("m");s.cells.push(Array(nd.value).fill(""));touch()};
   const removeCourier=i=>{if(!confirm("Удалить курьера?"))return;const s=S.value;delete s.store[s.ids[i]];s.ids.splice(i,1);me.value=-1;s.names.splice(i,1);s.phones.splice(i,1);s.comments.splice(i,1);s.cats.splice(i,1);s.cells.splice(i,1);sel.clear();popup.value=null;touch()};
   async function putFile(path,text,message){
     const api="https://api.github.com/repos/"+G.repo+"/contents/"+path,hd={Authorization:"Bearer "+G.token,Accept:"application/vnd.github+json"};
@@ -640,7 +649,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       if(Object.keys(old).length&&!archLoaded){if(!(await loadArchive()))throw new Error("архив недоступен");old=oldOf()}
       if(archLoaded||Object.keys(old).length){const c=canon(old);if(c!==archRaw){await putFile("data/archive.json",c,"Update archive");archRaw=c}}
       await putFile("data/schedule.json",JSON.stringify(serialize(true),null,1),"Update schedule");
-      localStorage.removeItem(KD);dirty.value=false;toast("Опубликовано. У курьеров изменения появятся через 1–2 минуты.");
+      baseline=snap();lastSnap=baseline;undoStack.value=[];localStorage.removeItem(KD);dirty.value=false;toast("Опубликовано. У курьеров изменения появятся через 1–2 минуты.");
     }catch(e){toast("Не удалось опубликовать (код "+e.message+"). Проверьте репозиторий, ветку и права токена.",true)}
     busy.value=false}
   const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
@@ -676,7 +685,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   onMounted(async()=>{
     checkAuth();
     setInterval(()=>{now.value=new Date()},60000);
-    window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false;phoneFor.value=null;ps.open=false}});
+    window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false;phoneFor.value=null;op.open=false}});
     window.addEventListener("mouseup",()=>{dragging=false});
     window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth()});
     let d=null;
@@ -684,12 +693,14 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       try{const r=await fetch("https://api.github.com/repos/"+G.repo+"/contents/data/schedule.json?ref="+encodeURIComponent(G.branch||"main"),{cache:"no-store",headers:{Authorization:"Bearer "+G.token,Accept:"application/vnd.github.raw+json"}});if(r.ok){d=await r.json();src.value="GitHub (актуальные данные)"}}catch(e){}}
     if(!d){try{const r=await fetch("data/schedule.json?"+Date.now(),{cache:"no-store"});if(r.ok){d=await r.json();src.value="сайт GitHub Pages"}}catch(e){}}
     if(!d){d=sample();src.value="пример (schedule.json не найден)"}
+    const pubRaw=d;
     if(admin.value){const dr=jget(KD,null);if(dr&&(dr.couriers||dr.cells)){d=dr;dirty.value=true;src.value="черновик в этом браузере (не опубликован)";toast("Загружен несохранённый черновик.")}}
     const legacy=!d.couriers&&!!d.names,st=normalize(d);
     if(legacy)migrateLocal(d.start||todayISO());
     if(admin.value&&!st.comments.some(Boolean)&&CM.some(Boolean)){CM.forEach((v,i)=>{if(i<st.comments.length)st.comments[i]=v||""});dirty.value=true;toast("Комментарии перенесены в публичные данные. Нажмите «Опубликовать на GitHub».")}
     st.start=monthStartISO(todayISO());S.value=st;nd.value=daysInMonth(st.start);buildCells();
+    baseline=JSON.stringify(serializeState(normalize(pubRaw),false,""));lastSnap=snap();dirty.value=lastSnap!==baseline;
     setTimeout(()=>scrollToday(false),400)});
-  return{todayIdx,editMode,ps,orderList,psInfo,openPs,applyPs,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,pasteDay,pasteText,pasteColumn,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
+  return{op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
 }}).mount("#app");
 </script></body></html>
