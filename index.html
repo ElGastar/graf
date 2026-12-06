@@ -185,13 +185,17 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 .mini{display:inline-flex;align-items:center;gap:4px;margin-top:3px;padding:2px 8px;height:22px;border-radius:8px;font-size:11px;font-weight:600;color:var(--acc);background:rgba(125,139,255,.12);border:1px solid rgba(125,139,255,.4);box-shadow:none}
 .mini:hover:not(:disabled){background:rgba(125,139,255,.22);transform:none;box-shadow:none}
 </style></head><body><div id="app"></div><script type="text/x-template" id="tpl">
-<div v-if="!S" class="loading">Загрузка…</div>
+<div v-if="!S" class="loading">
+  <template v-if="loadErr">{{loadErr}}<br><button class="pub" style="margin-top:14px" @click="retry">Повторить</button>
+    <div v-if="admin" style="margin-top:14px"><button @click="clearToken">Сбросить сохранённые настройки GitHub</button></div></template>
+  <template v-else>Загрузка…</template>
+</div>
 <div v-else class="shell">
   <header class="bar">
     <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></i>График курьеров</div>
     <template v-if="editor">
       <nav class="seg"><button v-for="t in tabs" :key="t.id" class="tab" :class="{on:tab===t.id}" @click="tab=t.id">{{t.name}}</button></nav>
-      <span class="pill" :class="{ok:!dirty}">{{dirty?"Не опубликовано":"Опубликовано"}}</span>
+      <span class="pill" :class="{ok:!dirtyAny}">{{dirtyAny?"Не опубликовано":"Опубликовано"}}</span>
       <button class="pub" :disabled="busy" @click="publish">{{busy?"Публикую…":"Опубликовать"}}</button>
       <button class="ib" :class="{on:gearOpen}" aria-label="Настройки GitHub" @click="gearOpen=!gearOpen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </template>
@@ -311,7 +315,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
             </template>
           </tr></tbody>
         </table></div>
-        <div class="hint">Колонка даты — это смена: с 8:00 этой даты до 8:00 следующей, верхние строки (00–07) — утро следующих суток. «Заказов на курьера» считается с учётом прироста. Цвет: меньше 3 — без цвета, от 3 — жёлтый, от 4 — оранжевый, от 5 — красный. Заказы хранятся только в этом браузере.</div>
+        <div class="hint">Колонка даты — это смена: с 8:00 этой даты до 8:00 следующей, верхние строки (00–07) — утро следующих суток. «Заказов на курьера» считается с учётом прироста. Цвет: меньше 3 — без цвета, от 3 — жёлтый, от 4 — оранжевый, от 5 — красный. Заказы сохраняются в репозитории (файл data/orders.json) при нажатии «Опубликовать».</div>
       </template>
     </div>
   </Transition>
@@ -378,13 +382,14 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
   </Transition>
 </div>
 <Transition name="toast"><div v-if="msg" class="toast" :class="{err:isErr}">{{msg}}</div></Transition>
-</script><script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script><script>
+</script><script src="vendor/vue.global.prod.js"></script>
+<script>window.Vue||document.write('<script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"><\/script>')</script>
+<script>window.Vue||document.write('<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"><\/script>')</script>
+<script>if(!window.Vue){document.getElementById("app").innerHTML='<div style="padding:40px;text-align:center;font-family:system-ui,sans-serif;color:#555">Не удалось загрузить библиотеку Vue. Проверьте интернет и обновите страницу (Ctrl+F5).<br><br>Администратору: положите файл <b>vendor/vue.global.prod.js</b> рядом с index.html.</div>'}</script><script>
 const {createApp,ref,reactive,computed,onMounted}=Vue;
 const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
-const sample=()=>{const names=[],cells=[];for(let i=0;i<8;i++){names.push("Курьер "+(i+1));cells.push(Array.from({length:DAYS},(_,k)=>(k+i)%4<2?(i>=4?"20-8":"8-20"):""))}
-  return{start:new Date().toISOString().slice(0,10),names,phones:names.map(()=>""),cells,norm:3}};
-const BUILD="2026-12-05-1";
+const BUILD="2026-12-05-3";
 const CATS=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -413,7 +418,7 @@ function normalize(raw){
 function guess(row){const p=row.map(parse).filter(Boolean);if(!p.length)return"m";if(p.some(x=>x[0]>x[1]))return"n";return p[0][0]<14?"m":"e"}
 function parse(v){const m=/^\s*(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*$/.exec(v||"");if(!m)return null;const a=+m[1],b=+m[2];return a>24||b>24||a===b?null:[a,b]}
 createApp({template:document.getElementById("tpl").textContent,setup(){
-  const phoneFor=ref(null),popup=ref(null),KC="courier-comments-v1",CM=reactive(jget(KC,[])),nd=ref(31),S=ref(null),O=reactive(jget(KO,{})),G=reactive(Object.assign({repo:"",branch:"main",token:""},jget(KG,{})));
+  const loadErr=ref(""),retry=()=>location.reload(),clearToken=()=>{try{localStorage.removeItem(KG)}catch(e){}location.reload()},phoneFor=ref(null),popup=ref(null),KC="courier-comments-v1",CM=reactive(jget(KC,[])),nd=ref(31),S=ref(null),O=reactive(jget(KO,{})),G=reactive(Object.assign({repo:"",branch:"main",token:""},jget(KG,{})));
   const isFile=location.protocol==="file:",isAdm=()=>isFile||location.hash==="#/admin",admin=ref(isAdm()),tab=ref(0),me=ref(-1),dirty=ref(false),busy=ref(false),msg=ref(""),isErr=ref(false);
   let timer;
   const toast=(t,err=false,keep=false)=>{msg.value=t;isErr.value=err;clearTimeout(timer);if(!keep)timer=setTimeout(()=>msg.value="",6000)};
@@ -437,13 +442,13 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
         for(let t=t0;t<t0+len;t++){const col=k+Math.floor((t-c)/24);if(col>=0&&a[col])a[col][t%24]++}})});
     return a});
   const KGR="courier-growth-v2",gr=reactive(Object.assign({all:0,byDate:{}},jget(KGR,{})));
-  const saveGr=()=>jset(KGR,gr);
+  const saveGr=()=>{jset(KGR,gr);markOrd()};
   const isoOf=k=>isoAdd(S.value.start,k);
   const grGet=k=>gr.byDate[isoOf(k)]??"";
   const grSet=(k,v)=>{const d=isoOf(k);if(v===""||v==null)delete gr.byDate[d];else gr.byDate[d]=v;saveGr()};
   const gOf=k=>{const v=gr.byDate[isoOf(k)];return(v===""||v==null||isNaN(+v))?(+gr.all||0):+v};
   const oGet=(k,h)=>{const r=O[isoOf(k)];return r?r[h]:""};
-  const oSet=(k,h,v)=>{const d=isoOf(k);(O[d]||(O[d]=Array(24).fill("")))[h]=String(v).trim();saveO()};
+  const oSet=(k,h,v)=>{const d=isoOf(k);(O[d]||(O[d]=Array(24).fill("")))[h]=String(v).trim();saveO();markOrd()};
   const cut=()=>8;
   const cutH=computed(()=>cut());
   const planBase=(k,h)=>(+oGet(k,h)||0)*(1+gOf(k)/100);
@@ -514,11 +519,11 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const HOURLBL=/^(\d{1,2})(?:[:.]\d{2})?(?:\s*[-–—]\s*\d{1,2}(?:[:.]\d{2})?)?$/;
   const cleanNum=v=>{v=String(v==null?"":v).replace(/[\s\u00A0\u202F]/g,"").replace(",",".");return /^-?\d+(\.\d+)?$/.test(v)?String(+v):null};
   function parseOrders(t){
-    const rows=t.replace(/\r/g,"").split("\n").filter(x=>x.trim()!=="");
+    const rows=t.replace(/\r/g,"").split("\n");while(rows.length&&rows[rows.length-1].trim()==="")rows.pop();
     let g=rows.map(x=>{if(x.includes("\t"))return x.split("\t").map(v=>v.trim());
       const m=/^\s*(\d{1,2}(?:[:.]\d{2})?(?:\s*[-–—]\s*\d{1,2}(?:[:.]\d{2})?)?)\s+(-?[\d\s\u00A0]+(?:[.,]\d+)?)\s*$/.exec(x);
       return m&&/[:–—-]/.test(m[1])?[m[1],m[2].trim()]:[x.trim()]});
-    while(g.length&&g[0].every(v=>v===""||(cleanNum(v)===null&&!HOURLBL.test(v))))g.shift();
+    while(g.length&&g[0].some(v=>v!=="")&&g[0].every(v=>v===""||(cleanNum(v)===null&&!HOURLBL.test(v))))g.shift();
     const multi=g.length>0&&g.every(r=>r.length>=2);
     const nums=multi?g.map(r=>cleanNum(r[0])):[];
     const consecutive=multi&&g.length>=3&&nums.every(n=>n!==null)&&nums.every((n,i)=>+n===+nums[0]+i)&&(+nums[0]===0||+nums[0]===1);
@@ -527,20 +532,21 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     if(labeled)return{labeled:true,rows:g.map(r=>{const m=HOURLBL.exec(r[0]);return{h:m?+m[1]:null,vals:r.slice(1).map(val)}})};
     return{labeled:false,rows:g.map(r=>({h:null,vals:r.map(val)}))}}
   function applyOrders(t,k0,h0){
-    const p=parseOrders(t);let ok=0,bad=0;
+    const p=parseOrders(t);let ok=0,bad=0,empty=0;
+    const put=(k,h,v)=>{if(v===null){bad++;return}oSet(k,h,v);if(v==="")empty++;else ok++};
     if(p.labeled){
       const nc=Math.max(0,...p.rows.map(r=>r.vals.length));
       for(let dc=0;dc<nc&&k0+dc<nd.value;dc++)for(let h=0;h<24;h++)oSet(k0+dc,h,"");
-      p.rows.forEach(r=>{if(r.h==null||r.h>23)return;r.vals.forEach((v,dc)=>{if(k0+dc>=nd.value)return;if(v===null){bad++;return}oSet(k0+dc,r.h,v);ok++})})}
-    else p.rows.forEach((r,dr)=>{const h=h0+dr;if(h>23)return;r.vals.forEach((v,dc)=>{const k=k0+dc;if(k>=nd.value)return;if(v===null){bad++;return}oSet(k,h,v);ok++})});
-    return{ok,bad}}
-  const msgOrders=(r,k)=>"Заказы вставлены"+(k>=0?" в колонку "+days.value[k].label:"")+": "+r.ok+(r.bad?", пропущено (не числа): "+r.bad:"");
+      p.rows.forEach(r=>{if(r.h==null||r.h>23)return;r.vals.forEach((v,dc)=>{if(k0+dc<nd.value)put(k0+dc,r.h,v)})})}
+    else p.rows.forEach((r,dr)=>{const h=h0+dr;if(h>23)return;r.vals.forEach((v,dc)=>{const k=k0+dc;if(k<nd.value)put(k,h,v)})});
+    return{ok,bad,empty}}
+  const msgOrders=(r,k)=>"Заказы вставлены"+(k>=0?" в колонку "+days.value[k].label:"")+": "+r.ok+(r.empty?", пустых часов: "+r.empty:"")+(r.bad?", пропущено (не числа): "+r.bad:"");
   function onPaste(k,h,e){const t=(e.clipboardData||window.clipboardData).getData("text");
     if(!/[\n\t]/.test(t.trim()))return;e.preventDefault();
     const r=applyOrders(t,k,h);toast(msgOrders(r,k),!r.ok)}
   const op=reactive({open:false,k:-1,text:""});
-  const opInfo=computed(()=>{if(!op.text.trim())return"Пока ничего не вставлено.";const p=parseOrders(op.text);let n=0,b=0;p.rows.forEach(r=>r.vals.forEach(v=>{if(v===null)b++;else n++}));
-    return"Найдено значений: "+n+(b?" (не числа, будут пропущены: "+b+")":"")+". "+(p.labeled?"Часы определены по первому столбцу.":"Значения лягут по порядку, начиная с 00:00.")});
+  const opInfo=computed(()=>{if(!op.text.trim())return"Пока ничего не вставлено.";const p=parseOrders(op.text);let n=0,b=0,e=0;p.rows.forEach(r=>r.vals.forEach(v=>{if(v===null)b++;else if(v==="")e++;else n++}));
+    return"Найдено значений: "+n+(e?", пустых часов: "+e:"")+(b?" (не числа, будут пропущены: "+b+")":"")+". "+(p.labeled?"Часы определены по первому столбцу.":"Значения лягут по порядку, начиная с 00:00.")});
   async function pasteOrders(k){
     try{const t=await navigator.clipboard.readText();
       if(t&&t.trim()){const r=applyOrders(t,k,0);if(r.ok){toast(msgOrders(r,k));return}toast("В буфере нет чисел. Вставьте данные вручную.",true)}}
@@ -557,7 +563,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     const n=24,v=Array.from({length:n},(_,h)=>{if(kind==="c")return String(cnt(k,h));if(kind==="o")return String(oGet(k,h)||"");const x=q(k,h);return x===Infinity?"":String(+x.toFixed(1)).replace(".",",")});
     copyText(v.join("\n"),"Скопирован столбец «"+(kind==="c"?"Курьеров":kind==="o"?"Заказов":"На курьера")+"» за "+days.value[k].label+" ("+n+" знач.)")}
   const gearOpen=ref(false),showTok=ref(false),src=ref("");
-  function resetDraft(){if(!confirm("Неопубликованные правки в этом браузере будут потеряны, график загрузится заново. Продолжить?"))return;localStorage.removeItem(KD);location.reload()}
+  function resetDraft(){if(!confirm("Неопубликованные правки (график и заказы) в этом браузере будут потеряны, данные загрузятся заново из репозитория. Продолжить?"))return;localStorage.removeItem(KD);try{localStorage.removeItem(KOD)}catch(e){}location.reload()}
   const dayOpts=computed(()=>[7,14,21,30].includes(nd.value)?[7,14,21,30]:[7,14,21,30,nd.value].sort((a,b)=>a-b));
   const plur=(n,a,b,c)=>n%10===1&&n%100!==11?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
   const info=computed(()=>{if(!S.value)return"";const n=S.value.names.length,c=groups.value.filter(g=>g.rows.length).length;return n+" "+plur(n,"курьер","курьера","курьеров")+" · "+c+" "+plur(c,"категория","категории","категорий")});
@@ -627,31 +633,70 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const mark=markOf;
   const tel=p=>(p||"").replace(/[^\d+]/g,"");
   const touch=()=>{const cur=snap();if(cur===lastSnap)return;undoStack.value.push(lastSnap);if(undoStack.value.length>40)undoStack.value.shift();lastSnap=cur;dirty.value=cur!==baseline;saveDraft()};
+  const KOD="courier-orders-dirty";
+  const ordDirty=ref(false);try{ordDirty.value=localStorage.getItem(KOD)==="1"}catch(e){}
+  const markOrd=()=>{ordDirty.value=true;try{localStorage.setItem(KOD,"1")}catch(e){}};
+  const dirtyAny=computed(()=>dirty.value||ordDirty.value);
   const saveO=()=>jset(KO,O),saveG=()=>jset(KG,G);
   (()=>{if(localStorage.getItem(KO))return;const old=jget("courier-orders-v2",null);if(!old||typeof old!=="object")return;
     Object.keys(old).forEach(d=>{const row=old[d];if(!Array.isArray(row))return;
       for(let h=0;h<24;h++){const v=row[h];if(v===""||v==null)continue;const dd=h>=cut()?d:isoAdd(d,-1);(O[dd]||(O[dd]=Array(24).fill("")))[h]=v}});saveO()})();
   const addCourier=()=>{const s=S.value,id=newId();s.ids.push(id);s.store[id]={};s.names.push("Курьер "+(s.names.length+1));s.phones.push("");s.comments.push("");s.cats.push("m");s.cells.push(Array(nd.value).fill(""));touch()};
   const removeCourier=i=>{if(!confirm("Удалить курьера?"))return;const s=S.value;delete s.store[s.ids[i]];s.ids.splice(i,1);me.value=-1;s.names.splice(i,1);s.phones.splice(i,1);s.comments.splice(i,1);s.cats.splice(i,1);s.cells.splice(i,1);sel.clear();popup.value=null;touch()};
+  const ghUrl=path=>"https://api.github.com/repos/"+G.repo+"/contents/"+path+"?ref="+encodeURIComponent(G.branch||"main");
+  const ghHead=raw=>({Authorization:"Bearer "+G.token,Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json"});
+  async function ghSha(path){const r=await fetch(ghUrl(path),{cache:"no-store",headers:ghHead()});if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return(await r.json()).sha}
+  async function ghGet(path){
+    const r=await fetch(ghUrl(path),{cache:"no-store",headers:ghHead()});
+    if(r.status===404)return{status:404};if(!r.ok)return{status:r.status};
+    const j=await r.json();let data=null;
+    if(j.content&&j.encoding==="base64"){const bin=atob(j.content.replace(/\n/g,""));data=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))))}
+    else{const r2=await fetch(ghUrl(path),{cache:"no-store",headers:ghHead(true)});if(!r2.ok)return{status:r2.status};data=await r2.json()}
+    return{status:200,sha:j.sha,data}}
   async function putFile(path,text,message){
-    const api="https://api.github.com/repos/"+G.repo+"/contents/"+path,hd={Authorization:"Bearer "+G.token,Accept:"application/vnd.github+json"};
-    let sha;const g=await fetch(api+"?ref="+encodeURIComponent(G.branch),{headers:hd});
-    if(g.ok)sha=(await g.json()).sha;else if(g.status!=404)throw new Error(g.status);
-    const p=await fetch(api,{method:"PUT",headers:hd,body:JSON.stringify({message,branch:G.branch,sha,content:btoa(unescape(encodeURIComponent(text)))})});
-    if(!p.ok)throw new Error(p.status)}
-  async function publish(){
+    const sha=await ghSha(path);
+    const p=await fetch("https://api.github.com/repos/"+G.repo+"/contents/"+path,{method:"PUT",headers:ghHead(),body:JSON.stringify({message,branch:G.branch||"main",sha:sha||undefined,content:btoa(unescape(encodeURIComponent(text)))})});
+    if(!p.ok)throw new Error(p.status);const j=await p.json();return j.content&&j.content.sha}
+  let schedSha,ordSha;
+  const ordersPayload=()=>{const o={};Object.keys(O).sort().forEach(d=>{if(Array.isArray(O[d])&&O[d].some(v=>v!==""&&v!=null))o[d]=O[d]});
+    const bd={};Object.keys(gr.byDate).sort().forEach(d=>{const v=gr.byDate[d];if(v!==""&&v!=null)bd[d]=v});
+    return{v:1,orders:o,growth:{all:+gr.all||0,byDate:bd}}};
+  function applyOrdersData(data){
+    Object.keys(O).forEach(k=>delete O[k]);Object.assign(O,data.orders||{});
+    const g=data.growth||{};gr.all=+g.all||0;Object.keys(gr.byDate).forEach(k=>delete gr.byDate[k]);Object.assign(gr.byDate,g.byDate||{});
+    jset(KO,O);jset(KGR,gr)}
+  async function loadOrdersRepo(){
+    if(!(admin.value&&G.repo&&G.token))return;
+    try{const g=await ghGet("data/orders.json");
+      if(g.status===404){ordSha=null;if(Object.keys(O).length||+gr.all||Object.keys(gr.byDate).length)markOrd();return}
+      if(g.status!==200||!g.data)return;
+      ordSha=g.sha;if(!ordDirty.value)applyOrdersData(g.data)}catch(e){}}
+  async function doPublish(force){
     if(!G.repo||!G.token)return toast("Укажите репозиторий и токен в настройках GitHub.",true);
     busy.value=true;
     try{
-      syncOut();const cut=cutoffISO(),sv=S.value;
+      syncOut();
+      if(!force){
+        const bad=[];
+        const cs=await ghSha("data/schedule.json");if(schedSha===undefined?cs!==null:cs!==schedSha)bad.push("график");
+        if(ordDirty.value){const co=await ghSha("data/orders.json");if(ordSha===undefined?co!==null:co!==ordSha)bad.push("заказы")}
+        if(bad.length){busy.value=false;
+          if(confirm("Файл ("+bad.join(", ")+") в репозитории изменился после того, как вы открыли страницу: правка с другого устройства, из другой вкладки или вручную. Если опубликовать сейчас, эти изменения будут перезаписаны.\n\nОК — перезаписать. Отмена — остановиться (затем обновите страницу и проверьте график).")){await doPublish(true);return}
+          toast("Публикация остановлена: в репозитории есть более новые изменения.",true);return}}
+      const cut=cutoffISO(),sv=S.value;
       const oldOf=()=>{const o={};sv.ids.forEach(id=>{const x={};Object.keys(sv.store[id]||{}).sort().forEach(d=>{if(d<cut)x[d]=sv.store[id][d]});if(Object.keys(x).length)o[id]=x});return o};
       let old=oldOf();
       if(Object.keys(old).length&&!archLoaded){if(!(await loadArchive()))throw new Error("архив недоступен");old=oldOf()}
       if(archLoaded||Object.keys(old).length){const c=canon(old);if(c!==archRaw){await putFile("data/archive.json",c,"Update archive");archRaw=c}}
-      await putFile("data/schedule.json",JSON.stringify(serialize(true),null,1),"Update schedule");
-      baseline=snap();lastSnap=baseline;undoStack.value=[];localStorage.removeItem(KD);dirty.value=false;toast("Опубликовано. У курьеров изменения появятся через 1–2 минуты.");
+      schedSha=await putFile("data/schedule.json",JSON.stringify(serialize(true),null,1),"Update schedule");
+      baseline=snap();lastSnap=baseline;undoStack.value=[];localStorage.removeItem(KD);dirty.value=false;
+      if(ordDirty.value){
+        try{ordSha=await putFile("data/orders.json",JSON.stringify(ordersPayload(),null,1),"Update orders");ordDirty.value=false;try{localStorage.removeItem(KOD)}catch(e){}}
+        catch(e){toast("График опубликован, но заказы сохранить не удалось (код "+e.message+"). Нажмите «Опубликовать» ещё раз.",true);busy.value=false;return}}
+      toast("Опубликовано. У курьеров изменения появятся через 1–2 минуты.");
     }catch(e){toast("Не удалось опубликовать (код "+e.message+"). Проверьте репозиторий, ветку и права токена.",true)}
     busy.value=false}
+  const publish=()=>doPublish(false);
   const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
   async function derive(p,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(p),"PBKDF2",false,["deriveBits"]);
     return b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:200000},k,256))}
@@ -687,12 +732,22 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     setInterval(()=>{now.value=new Date()},60000);
     window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false;phoneFor.value=null;op.open=false}});
     window.addEventListener("mouseup",()=>{dragging=false});
+    window.addEventListener("beforeunload",e=>{if(dirtyAny.value){e.preventDefault();e.returnValue=""}});
     window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth()});
-    let d=null;
+    let d=null,missing=false,failed=false;
     if(admin.value&&G.repo&&G.token){
-      try{const r=await fetch("https://api.github.com/repos/"+G.repo+"/contents/data/schedule.json?ref="+encodeURIComponent(G.branch||"main"),{cache:"no-store",headers:{Authorization:"Bearer "+G.token,Accept:"application/vnd.github.raw+json"}});if(r.ok){d=await r.json();src.value="GitHub (актуальные данные)"}}catch(e){}}
-    if(!d){try{const r=await fetch("data/schedule.json?"+Date.now(),{cache:"no-store"});if(r.ok){d=await r.json();src.value="сайт GitHub Pages"}}catch(e){}}
-    if(!d){d=sample();src.value="пример (schedule.json не найден)"}
+      try{const g=await ghGet("data/schedule.json");
+        if(g.status===200&&g.data){d=g.data;schedSha=g.sha;src.value="GitHub (актуальные данные)"}
+        else if(g.status===404){missing=true;schedSha=null}
+        else failed=true}catch(e){failed=true}}
+    //FB-START
+    if(!d&&!missing){try{const r=await fetch("data/schedule.json?"+Date.now(),{cache:"no-store"});
+        if(r.ok){d=await r.json();src.value="сайт GitHub Pages";failed=false}
+        else if(r.status===404)missing=true;else failed=true}catch(e){failed=true}}
+    if(!d){
+      if(missing&&!failed&&admin.value){d={v:2,couriers:[]};src.value="новый график (файл ещё не создан)"}
+      else{loadErr.value=failed?"Не удалось загрузить график. Проверьте интернет и нажмите «Повторить».":"График ещё не опубликован.";return}}
+    //FB-END
     const pubRaw=d;
     if(admin.value){const dr=jget(KD,null);if(dr&&(dr.couriers||dr.cells)){d=dr;dirty.value=true;src.value="черновик в этом браузере (не опубликован)";toast("Загружен несохранённый черновик.")}}
     const legacy=!d.couriers&&!!d.names,st=normalize(d);
@@ -700,7 +755,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     if(admin.value&&!st.comments.some(Boolean)&&CM.some(Boolean)){CM.forEach((v,i)=>{if(i<st.comments.length)st.comments[i]=v||""});dirty.value=true;toast("Комментарии перенесены в публичные данные. Нажмите «Опубликовать на GitHub».")}
     st.start=monthStartISO(todayISO());S.value=st;nd.value=daysInMonth(st.start);buildCells();
     baseline=JSON.stringify(serializeState(normalize(pubRaw),false,""));lastSnap=snap();dirty.value=lastSnap!==baseline;
+    await loadOrdersRepo();
     setTimeout(()=>scrollToday(false),400)});
-  return{op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
+  return{loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
 }}).mount("#app");
 </script></body></html>
