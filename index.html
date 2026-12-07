@@ -184,6 +184,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 .two th input{width:100%;min-width:100px}
 .mini{display:inline-flex;align-items:center;gap:4px;margin-top:3px;padding:2px 8px;height:22px;border-radius:8px;font-size:11px;font-weight:600;color:var(--acc);background:rgba(125,139,255,.12);border:1px solid rgba(125,139,255,.4);box-shadow:none}
 .mini:hover:not(:disabled){background:rgba(125,139,255,.22);transform:none;box-shadow:none}
+.mnav .today.on{background:var(--acc);color:#fff}
+.chip.f{color:#0f766e}
+@media(prefers-color-scheme:dark){.chip.f{color:#5eead4}}
 </style></head><body><div id="app"></div><script type="text/x-template" id="tpl">
 <div v-if="!S" class="loading">
   <template v-if="loadErr">{{loadErr}}<br><button class="pub" style="margin-top:14px" @click="retry">Повторить</button>
@@ -192,7 +195,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 </div>
 <div v-else class="shell">
   <header class="bar">
-    <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></i>График курьеров</div>
+    <div class="logo"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></i>{{T.title}}</div>
     <template v-if="editor">
       <nav class="seg"><button v-for="t in tabs" :key="t.id" class="tab" :class="{on:tab===t.id}" @click="tab=t.id">{{t.name}}</button></nav>
       <span class="pill" :class="{ok:!dirtyAny}">{{dirtyAny?"Не опубликовано":"Опубликовано"}}</span>
@@ -234,8 +237,8 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     <div v-else>Не удалось проверить пароль. <button @click="checkAuth">Повторить</button></div>
   </section>
   <section v-if="editor&&cur===0" class="params">
-    <div v-if="editMode" class="grp"><div class="lab">Курьеры</div>
-      <div class="row"><button class="add" @click="addCourier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Добавить курьера</button><span class="cnt">{{info}}</span></div></div>
+    <div v-if="editMode" class="grp"><div class="lab">{{T.lab}}</div>
+      <div class="row"><button class="add" @click="addCourier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{T.add}}</button><span class="cnt">{{info}}</span></div></div>
     <div v-if="editMode" class="grp"><div class="lab">Изменения</div>
       <div class="row"><button class="add alt" :disabled="!undoN" @click="undo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>Отменить<span v-if="undoN"> ({{undoN}})</span></button></div></div>
     <span v-else class="cnt">Просмотр: так график видят курьеры. Включите «Редактировать», чтобы менять смены.</span>
@@ -256,6 +259,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
           </template>
         </div>
         <div class="navrow">
+          <span class="mnav"><button class="today" :class="{on:staffType==='couriers'}" @click="setStaff('couriers')">Курьеры</button><button class="today" :class="{on:staffType==='admins'}" @click="setStaff('admins')">Админы</button></span>
           <select v-if="!editMode" v-model.number="me" style="margin-bottom:12px">
             <option :value="-1">Показать всех</option>
             <option v-for="(n,i) in S.names" :key="i" :value="i">Я — {{n}}</option>
@@ -267,7 +271,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
         </TransitionGroup>
         <div class="tw tall" :class="{selmode:editMode&&selMode}"><table>
           <thead><tr>
-            <th class="sticky nm" :class="{ed:editMode}">Курьер</th>
+            <th class="sticky nm" :class="{ed:editMode}">{{T.head}}</th>
             <template v-if="editMode"><th>Категория</th><th>Комментарий</th></template>
             <th v-for="d in vdays" :key="d.k" :data-k="d.k" :class="{we:d.we,fri:d.fri,clk:editMode&&selMode,past:d.k<todayIdx}" @click="editMode&&selMode&&toggleCol(d.k)">{{d.label}}<small>{{d.wd}}</small></th>
             <th v-if="editMode"></th>
@@ -276,7 +280,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
             <td v-if="!editMode" class="sticky name nm" :class="{clk:S.comments[i]}" @click="S.comments[i]&&(popup=i)">{{S.names[i]}}<span v-if="S.comments[i]"> 💬</span><a v-if="tel(S.phones[i])" class="pbtn" :href="'tel:'+tel(S.phones[i])" aria-label="Позвонить" :title="'Позвонить: '+S.phones[i]" @click.stop><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a></td>
             <td v-else class="sticky name nm ed" :class="{clk:selMode}" @click="selMode&&toggleRow(i)"><div v-if="!selMode" class="nmw"><span class="grab" draggable="true" title="Перетащите, чтобы поменять порядок" aria-label="Перетащить курьера" @dragstart="dragStart(i,$event)" @dragend="dragEnd">⠿</span><input v-model="S.names[i]" @change="touch"><button class="ib sm" type="button" aria-label="Заполнить график курьера" title="Заполнить график по шаблону" @click="openPattern(i)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></button><button class="ib sm" type="button" aria-label="Телефон" title="Телефон курьера" @click="phoneFor=i"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button></div><span v-else class="cv">{{S.names[i]}}</span></td>
             <template v-if="editMode">
-              <td><select v-model="S.cats[i]" @change="touch"><option v-for="c in CATS" :key="c.id" :value="c.id">{{c.name}}</option></select></td>
+              <td><select v-model="S.cats[i]" @change="touch"><option v-for="c in catList" :key="c.id" :value="c.id">{{c.name}}</option></select></td>
               <td><input v-model="S.comments[i]" placeholder="Комментарий" style="min-width:240px;text-align:left;padding-left:8px" @change="touch"></td>
             </template>
             <td v-for="d in vdays" :key="d.k" :class="[dcl(d.k),{bad:editMode&&S.cells[i][d.k]&&!parse(S.cells[i][d.k]),sel:editMode&&selMode&&isSel(i,d.k)}]" @mousedown="editMode&&cellDown(i,d.k,$event)" @mouseenter="editMode&&cellEnter(i,d.k)">
@@ -286,7 +290,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
             <td v-if="editMode"><button class="x" @click="removeCourier(i)">✕</button></td>
           </tr></tbody>
         </table></div>
-        <div v-if="!editMode" class="hint">Дневные смены — коричневым, ночные — фиолетовым (ночная: начало с 20:00 до 05:59 или переход через полночь). Значок телефона рядом с ФИО — звонок курьеру в одно нажатие.</div>
+        <div v-if="!editMode" class="hint">Дневные смены — коричневым, ночные — фиолетовым (ночная: начало с 20:00 до 05:59 или переход через полночь), сутки (например 8-8) — бирюзовым. Значок телефона рядом с ФИО — звонок в одно нажатие.</div>
         <div v-else class="hint">Красным — неверный формат. Пусто — выходной. Можно вставить блок из Excel или Google Таблиц: встаньте в ячейку и нажмите Ctrl+V (Cmd+V). Если в первом столбце вставляемого блока стоят ФИО, строки сопоставятся с курьерами по именам.</div>
       </template>
 
@@ -374,7 +378,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
       <div class="mbox">
         <b>{{S.names[popup]}}</b>
         <div v-if="S.phones[popup]" class="hint" style="margin:0">{{S.phones[popup]}}</div>
-        <textarea v-if="editor" v-model="S.comments[popup]" @change="touch" rows="5" placeholder="Комментарий к курьеру"></textarea>
+        <textarea v-if="editor" v-model="S.comments[popup]" @change="touch" rows="5" placeholder="Комментарий"></textarea>
         <div v-else class="cmt">{{S.comments[popup]}}</div>
         <button class="pub" @click="popup=null">Закрыть</button>
       </div>
@@ -389,15 +393,16 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 const {createApp,ref,reactive,computed,onMounted}=Vue;
 const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
-const BUILD="2026-12-05-3";
-const CATS=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
+const BUILD="2026-12-06-1";
+const CATS_A=[{id:"a24",name:"Круглосуточные админы",icon:"🕛"},{id:"a12",name:"Админы 12 часов",icon:"🕐"},{id:"ah",name:"Помощь в выходные",icon:"🤝"}];
+const CATS_C=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pad2=n=>String(n).padStart(2,"0");
 const fmtISO=dt=>dt.getFullYear()+"-"+pad2(dt.getMonth()+1)+"-"+pad2(dt.getDate());
 const isoAdd=(iso,d)=>{const dt=new Date(iso+"T12:00:00");dt.setDate(dt.getDate()+d);return fmtISO(dt)};
 const todayISO=()=>fmtISO(new Date());
-const newId=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const newId=(pf="c")=>pf+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const MONTHS=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
 const monthStartISO=iso=>iso.slice(0,8)+"01";
 const daysInMonth=iso=>new Date(+iso.slice(0,4),+iso.slice(5,7),0).getDate();
@@ -407,17 +412,24 @@ const markOf=v=>{const p=parse(v);return p?(isNight(p)?"н":"д"):""};
 const normShift=v=>{v=(v||"").trim();if(/^(в|вых|вых\.|выходной|-|—|–|x|х)?$/i.test(v))return"";
   const m=/^(\d{1,2})(?::\d{2})?\s*[-–—]\s*(\d{1,2})(?::\d{2})?$/.exec(v);if(!m)return null;const r=+m[1]+"-"+ +m[2];return parse(r)?r:null};
 const canon=o=>{const r={};Object.keys(o).sort().forEach(id=>{const sh={},x=o[id];Object.keys(x).sort().forEach(d=>sh[d]=x[d]);r[id]=sh});return JSON.stringify(r)};
-function normalize(raw){
+function fromList(arr,cats,def,pfx){
   const st={names:[],phones:[],cats:[],comments:[],ids:[],store:{},cells:[],start:""};
-  if(raw.couriers){raw.couriers.forEach(c=>{const id=c.id||newId();st.ids.push(id);st.names.push(c.name||"");st.phones.push(c.phone||"");st.cats.push(c.cat||"m");st.comments.push(c.comment||"");st.store[id]=Object.assign({},c.shifts||{})})}
-  else{const start=raw.start||todayISO();
-    (raw.names||[]).forEach((n,i)=>{const id="c"+String(i+1).padStart(3,"0"),row=(raw.cells||[])[i]||[],sh={};
-      st.ids.push(id);st.names.push(n);st.phones.push((raw.phones||[])[i]||"");st.comments.push((raw.comments||[])[i]||"");st.cats.push((raw.cats||[])[i]||guess(row));
-      row.forEach((v,k)=>{if(v)sh[isoAdd(start,k)]=v});st.store[id]=sh})}
+  (arr||[]).forEach(c=>{const id=c.id||newId(pfx);st.ids.push(id);st.names.push(c.name||"");st.phones.push(c.phone||"");st.cats.push(cats.some(x=>x.id===c.cat)?c.cat:def);st.comments.push(c.comment||"");st.store[id]=Object.assign({},c.shifts||{})});
   return st}
+function normalize(raw){
+  if(raw.couriers)return fromList(raw.couriers,CATS_C,"m","c");
+  const st=fromList([],CATS_C,"m","c"),start=raw.start||todayISO();
+  (raw.names||[]).forEach((n,i)=>{const id="c"+String(i+1).padStart(3,"0"),row=(raw.cells||[])[i]||[],sh={};
+    st.ids.push(id);st.names.push(n);st.phones.push((raw.phones||[])[i]||"");st.comments.push((raw.comments||[])[i]||"");st.cats.push((raw.cats||[])[i]||guess(row));
+    row.forEach((v,k)=>{if(v)sh[isoAdd(start,k)]=v});st.store[id]=sh});
+  return st}
+const normalizeAll=raw=>({couriers:normalize(raw),admins:fromList(raw.admins,CATS_A,"a12","a")});
 function guess(row){const p=row.map(parse).filter(Boolean);if(!p.length)return"m";if(p.some(x=>x[0]>x[1]))return"n";return p[0][0]<14?"m":"e"}
-function parse(v){const m=/^\s*(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*$/.exec(v||"");if(!m)return null;const a=+m[1],b=+m[2];return a>24||b>24||a===b?null:[a,b]}
+function parse(v){const m=/^\s*(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*$/.exec(v||"");if(!m)return null;const a=+m[1],b=+m[2];return a>24||b>24?null:[a,b]}
 createApp({template:document.getElementById("tpl").textContent,setup(){
+  const DS=reactive({couriers:null,admins:null}),staffType=ref(location.hash==="#/admins"?"admins":"couriers");
+  const catList=computed(()=>staffType.value==="admins"?CATS_A:CATS_C);
+  const T=computed(()=>staffType.value==="admins"?{one:"админ",few:"админа",many:"админов",head:"Админ",add:"Добавить админа",lab:"Админы",newName:"Админ",del:"Удалить админа?",title:"График админов",defCat:"a12",pfx:"a"}:{one:"курьер",few:"курьера",many:"курьеров",head:"Курьер",add:"Добавить курьера",lab:"Курьеры",newName:"Курьер",del:"Удалить курьера?",title:"График курьеров",defCat:"m",pfx:"c"});
   const loadErr=ref(""),retry=()=>location.reload(),clearToken=()=>{try{localStorage.removeItem(KG)}catch(e){}location.reload()},phoneFor=ref(null),popup=ref(null),KC="courier-comments-v1",CM=reactive(jget(KC,[])),nd=ref(31),S=ref(null),O=reactive(jget(KO,{})),G=reactive(Object.assign({repo:"",branch:"main",token:""},jget(KG,{})));
   const isFile=location.protocol==="file:",isAdm=()=>isFile||location.hash==="#/admin",admin=ref(isAdm()),tab=ref(0),me=ref(-1),dirty=ref(false),busy=ref(false),msg=ref(""),isErr=ref(false);
   let timer;
@@ -436,7 +448,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const ended=(k,v)=>{const p=parse(v);if(!p)return false;const d=new Date(S.value.start+"T00:00:00");d.setDate(d.getDate()+k+(p[0]<p[1]?0:1));d.setHours(p[1],0,0,0);return now.value>=d};
   const vdays=computed(()=>days.value);
   const myShifts=computed(()=>me.value<0?[]:S.value.cells[me.value].map((v,k)=>v&&!ended(k,v)?{k,v,label:days.value[k].label,wd:days.value[k].wd}:null).filter(Boolean));
-  const L=computed(()=>{const c=cut(),a=Array.from({length:nd.value+2},()=>Array(24).fill(0)),sv=S.value;
+  const L=computed(()=>{const c=cut(),a=Array.from({length:nd.value+2},()=>Array(24).fill(0)),sv=DS.couriers;
+    if(!sv)return a;
     sv.cells.forEach((r,i)=>{const prev=(sv.store[sv.ids[i]]||{})[isoAdd(sv.start,-1)];
       [prev].concat(r).forEach((v,kk)=>{const k=kk-1,p=parse(v);if(!p)return;const[x,y]=p,len=(((y-x)%24)+24)%24||24,t0=x>=c?x:x+24;
         for(let t=t0;t<t0+len;t++){const col=k+Math.floor((t-c)/24);if(col>=0&&a[col])a[col][t%24]++}})});
@@ -463,24 +476,34 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     if(v>=4)return{background:"rgba(249,115,22,.5)"};
     if(v>=3)return{background:"rgba(250,204,21,.5)"};
     return{}};
-  const chipClass=v=>{const p=parse(v);return p?(isNight(p)?"n":"d"):"o"};
-  const groups=computed(()=>CATS.map(c=>Object.assign({rows:S.value.names.map((_,i)=>i).filter(i=>S.value.cats[i]===c.id)},c)));
+  const chipClass=v=>{const p=parse(v);return p?(p[0]===p[1]?"f":isNight(p)?"n":"d"):"o"};
+  const groups=computed(()=>catList.value.map(c=>Object.assign({rows:S.value.names.map((_,i)=>i).filter(i=>S.value.cats[i]===c.id)},c)));
   const cutoffISO=()=>isoAdd(monthStartISO(todayISO()),-1);
-  function buildCells(){const s=S.value;s.cells=s.ids.map(id=>Array.from({length:nd.value},(_,k)=>(s.store[id]||{})[isoAdd(s.start,k)]||""))}
-  function syncOut(){const s=S.value;if(!s||!s.cells)return;
+  function buildCells(s=S.value){s.cells=s.ids.map(id=>Array.from({length:nd.value},(_,k)=>(s.store[id]||{})[isoAdd(s.start,k)]||""))}
+  function syncOut(s=S.value){if(!s||!s.cells)return;
     s.ids.forEach((id,i)=>{const st=s.store[id]||(s.store[id]={}),row=s.cells[i]||[];
       for(let k=0;k<nd.value;k++){const d=isoAdd(s.start,k);if(row[k])st[d]=row[k];else delete st[d]}})}
-  function setWindow(start,n){syncOut();S.value.start=start;nd.value=n;buildCells();sel.clear();if(start<cutoffISO())loadArchive()}
+  const syncAll=()=>{if(DS.couriers)syncOut(DS.couriers);if(DS.admins)syncOut(DS.admins)};
+  const buildAll=()=>{if(DS.couriers)buildCells(DS.couriers);if(DS.admins)buildCells(DS.admins)};
+  function setWindow(start,n){syncAll();DS.couriers.start=start;DS.admins.start=start;nd.value=n;buildAll();sel.clear();if(start<cutoffISO())loadArchive()}
+  function setStaff(type){
+    if(staffType.value===type||!DS[type])return;
+    syncOut();staffType.value=type;S.value=DS[type];me.value=-1;sel.clear();popup.value=null;phoneFor.value=null;pf.open=false;
+    if(!admin.value){const h=type==="admins"?"#/admins":"#/";if(location.hash!==h)location.hash=h}
+    Vue.nextTick(()=>setTimeout(()=>scrollToday(false),60))}
   const monthLabel=computed(()=>S.value?MONTHS[+S.value.start.slice(5,7)-1]+" "+S.value.start.slice(0,4):"");
   const shiftMonth=d=>{const m=addMonths(S.value.start,d);setWindow(m,daysInMonth(m))};
   const goToday=()=>{const m=monthStartISO(todayISO());if(S.value.start!==m)setWindow(m,daysInMonth(m));Vue.nextTick(()=>requestAnimationFrame(()=>scrollToday(true)))};
-  const serializeState=(st,pub,cut)=>({v:2,couriers:st.ids.map((id,i)=>{const sh={},x=st.store[id]||{};Object.keys(x).sort().forEach(d=>{if(!pub||d>=cut)sh[d]=x[d]});return{id,name:st.names[i],phone:st.phones[i],cat:st.cats[i],comment:st.comments[i],shifts:sh}})});
-  function serialize(pub){syncOut();return serializeState(S.value,pub,cutoffISO())}
-  const snap=()=>{syncOut();return JSON.stringify(serializeState(S.value,false,""))};
+  const listOf=(st,pub,cut)=>st.ids.map((id,i)=>{const sh={},x=st.store[id]||{};Object.keys(x).sort().forEach(d=>{if(!pub||d>=cut)sh[d]=x[d]});return{id,name:st.names[i],phone:st.phones[i],cat:st.cats[i],comment:st.comments[i],shifts:sh}});
+  const serializeFrom=(ds,pub,cut)=>({v:2,couriers:listOf(ds.couriers,pub,cut),admins:listOf(ds.admins,pub,cut)});
+  function serialize(pub){syncAll();return serializeFrom(DS,pub,cutoffISO())}
+  const snap=()=>{syncAll();return JSON.stringify(serializeFrom(DS,false,""))};
   let baseline="",lastSnap="";
   const undoStack=ref([]),undoN=computed(()=>undoStack.value.length);
   const saveDraft=()=>{try{if(lastSnap===baseline)localStorage.removeItem(KD);else localStorage.setItem(KD,lastSnap)}catch(e){}};
-  function restore(str){const st=normalize(JSON.parse(str));st.start=S.value.start;S.value=st;buildCells();sel.clear();popup.value=null;phoneFor.value=null;pf.open=false}
+  function restore(str){const all=normalizeAll(JSON.parse(str)),start=S.value.start;
+    all.couriers.start=start;all.admins.start=start;DS.couriers=all.couriers;DS.admins=all.admins;S.value=DS[staffType.value];
+    buildAll();sel.clear();popup.value=null;phoneFor.value=null;pf.open=false}
   function undo(){if(!undoStack.value.length)return;const prev=undoStack.value.pop();restore(prev);lastSnap=prev;dirty.value=prev!==baseline;saveDraft();toast("Изменение отменено")}
   let archLoaded=false,archRaw="{}";
   async function loadArchive(){
@@ -489,8 +512,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       if(G.repo&&G.token&&admin.value){const r=await fetch("https://api.github.com/repos/"+G.repo+"/contents/data/archive.json?ref="+encodeURIComponent(G.branch||"main"),{cache:"no-store",headers:{Authorization:"Bearer "+G.token,Accept:"application/vnd.github.raw+json"}});
         if(r.ok)a=await r.json();else if(r.status===404)a={};else return false}
       else{const r=await fetch("data/archive.json?"+Date.now(),{cache:"no-store"});if(r.ok)a=await r.json();else if(r.status===404)a={};else return false}
-      syncOut();const s=S.value;Object.keys(a).forEach(id=>{if(s.ids.includes(id))s.store[id]=Object.assign({},a[id],s.store[id]||{})});
-      archRaw=canon(a);archLoaded=true;buildCells();return true}
+      syncAll();[DS.couriers,DS.admins].forEach(s=>Object.keys(a).forEach(id=>{if(s.ids.includes(id))s.store[id]=Object.assign({},a[id],s.store[id]||{})}));
+      archRaw=canon(a);archLoaded=true;buildAll();return true}
     catch(e){return false}}
   const dcl=k=>{const d=days.value[k];return{we:d.we,fri:d.fri}};
   const selMode=ref(false),sel=reactive(new Set());let anchor=null,dragging=false,dragAdd=true;
@@ -566,7 +589,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   function resetDraft(){if(!confirm("Неопубликованные правки (график и заказы) в этом браузере будут потеряны, данные загрузятся заново из репозитория. Продолжить?"))return;localStorage.removeItem(KD);try{localStorage.removeItem(KOD)}catch(e){}location.reload()}
   const dayOpts=computed(()=>[7,14,21,30].includes(nd.value)?[7,14,21,30]:[7,14,21,30,nd.value].sort((a,b)=>a-b));
   const plur=(n,a,b,c)=>n%10===1&&n%100!==11?a:(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c);
-  const info=computed(()=>{if(!S.value)return"";const n=S.value.names.length,c=groups.value.filter(g=>g.rows.length).length;return n+" "+plur(n,"курьер","курьера","курьеров")+" · "+c+" "+plur(c,"категория","категории","категорий")});
+  const info=computed(()=>{if(!S.value)return"";const n=S.value.names.length,c=groups.value.filter(g=>g.rows.length).length;return n+" "+plur(n,T.value.one,T.value.few,T.value.many)+" · "+c+" "+plur(c,"категория","категории","категорий")});
   async function testGh(){
     if(!G.repo||!G.token)return toast("Укажите репозиторий и токен.",true);
     try{const r=await fetch("https://api.github.com/repos/"+G.repo,{headers:{Authorization:"Bearer "+G.token,Accept:"application/vnd.github+json"}});
@@ -578,6 +601,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     if(!th||!nm)return;
     const dx=th.getBoundingClientRect().left-nm.getBoundingClientRect().right;
     if(Math.abs(dx)>1)wrap.scrollBy({left:Math.round(dx),behavior:smooth?"smooth":"auto"})}
+  Vue.watch(cur,v=>{if(v===2)setStaff("couriers")});
   Vue.watch(cur,()=>setTimeout(()=>{if(cur.value===0)scrollToday(false)},300));
   const drag=reactive({from:null,over:null});
   function dragStart(i,e){drag.from=i;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(i));const tr=e.target.closest("tr");if(tr)e.dataTransfer.setDragImage(tr,20,20)}
@@ -586,7 +610,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   function moveCourier(a,b){["ids","names","phones","cats","cells","comments"].forEach(k=>{const arr=S.value[k];if(!arr)return;const[x]=arr.splice(a,1);arr.splice(b,0,x)});sel.clear();touch()}
   function dropRow(i){const a=drag.from;dragEnd();if(a===null||a===i||S.value.cats[a]!==S.value.cats[i])return;moveCourier(a,i)}
   const WK=[{n:1,t:"Пн"},{n:2,t:"Вт"},{n:3,t:"Ср"},{n:4,t:"Чт"},{n:5,t:"Пт"},{n:6,t:"Сб"},{n:0,t:"Вс"}];
-  const CYC=[{t:"3/1",w:3,o:1},{t:"2/2",w:2,o:2},{t:"5/2",w:5,o:2}];
+  const CYC=[{t:"3/1",w:3,o:1},{t:"2/2",w:2,o:2},{t:"5/2",w:5,o:2},{t:"1/2",w:1,o:2}];
   const pf=reactive({open:false,i:-1,off:[],h:"8-20",past:false,mode:"week",w:5,o:2,from:""});
   const lastDay=computed(()=>S.value?isoOf(nd.value-1):"");
   const fromK=()=>Math.round((new Date(pf.from+"T12:00:00")-new Date(S.value.start+"T12:00:00"))/864e5);
@@ -641,8 +665,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   (()=>{if(localStorage.getItem(KO))return;const old=jget("courier-orders-v2",null);if(!old||typeof old!=="object")return;
     Object.keys(old).forEach(d=>{const row=old[d];if(!Array.isArray(row))return;
       for(let h=0;h<24;h++){const v=row[h];if(v===""||v==null)continue;const dd=h>=cut()?d:isoAdd(d,-1);(O[dd]||(O[dd]=Array(24).fill("")))[h]=v}});saveO()})();
-  const addCourier=()=>{const s=S.value,id=newId();s.ids.push(id);s.store[id]={};s.names.push("Курьер "+(s.names.length+1));s.phones.push("");s.comments.push("");s.cats.push("m");s.cells.push(Array(nd.value).fill(""));touch()};
-  const removeCourier=i=>{if(!confirm("Удалить курьера?"))return;const s=S.value;delete s.store[s.ids[i]];s.ids.splice(i,1);me.value=-1;s.names.splice(i,1);s.phones.splice(i,1);s.comments.splice(i,1);s.cats.splice(i,1);s.cells.splice(i,1);sel.clear();popup.value=null;touch()};
+  const addCourier=()=>{const s=S.value,id=newId(T.value.pfx);s.ids.push(id);s.store[id]={};s.names.push(T.value.newName+" "+(s.names.length+1));s.phones.push("");s.comments.push("");s.cats.push(T.value.defCat);s.cells.push(Array(nd.value).fill(""));touch()};
+  const removeCourier=i=>{if(!confirm(T.value.del))return;const s=S.value;delete s.store[s.ids[i]];s.ids.splice(i,1);me.value=-1;s.names.splice(i,1);s.phones.splice(i,1);s.comments.splice(i,1);s.cats.splice(i,1);s.cells.splice(i,1);sel.clear();popup.value=null;touch()};
   const ghUrl=path=>"https://api.github.com/repos/"+G.repo+"/contents/"+path+"?ref="+encodeURIComponent(G.branch||"main");
   const ghHead=raw=>({Authorization:"Bearer "+G.token,Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json"});
   async function ghSha(path){const r=await fetch(ghUrl(path),{cache:"no-store",headers:ghHead()});if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return(await r.json()).sha}
@@ -675,7 +699,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     if(!G.repo||!G.token)return toast("Укажите репозиторий и токен в настройках GitHub.",true);
     busy.value=true;
     try{
-      syncOut();
+      syncAll();
       if(!force){
         const bad=[];
         const cs=await ghSha("data/schedule.json");if(schedSha===undefined?cs!==null:cs!==schedSha)bad.push("график");
@@ -683,8 +707,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
         if(bad.length){busy.value=false;
           if(confirm("Файл ("+bad.join(", ")+") в репозитории изменился после того, как вы открыли страницу: правка с другого устройства, из другой вкладки или вручную. Если опубликовать сейчас, эти изменения будут перезаписаны.\n\nОК — перезаписать. Отмена — остановиться (затем обновите страницу и проверьте график).")){await doPublish(true);return}
           toast("Публикация остановлена: в репозитории есть более новые изменения.",true);return}}
-      const cut=cutoffISO(),sv=S.value;
-      const oldOf=()=>{const o={};sv.ids.forEach(id=>{const x={};Object.keys(sv.store[id]||{}).sort().forEach(d=>{if(d<cut)x[d]=sv.store[id][d]});if(Object.keys(x).length)o[id]=x});return o};
+      const cut=cutoffISO();
+      const oldOf=()=>{const o={};[DS.couriers,DS.admins].forEach(sv=>sv.ids.forEach(id=>{const x={};Object.keys(sv.store[id]||{}).sort().forEach(d=>{if(d<cut)x[d]=sv.store[id][d]});if(Object.keys(x).length)o[id]=x}));return o};
       let old=oldOf();
       if(Object.keys(old).length&&!archLoaded){if(!(await loadArchive()))throw new Error("архив недоступен");old=oldOf()}
       if(archLoaded||Object.keys(old).length){const c=canon(old);if(c!==archRaw){await putFile("data/archive.json",c,"Update archive");archRaw=c}}
@@ -733,7 +757,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false;phoneFor.value=null;op.open=false}});
     window.addEventListener("mouseup",()=>{dragging=false});
     window.addEventListener("beforeunload",e=>{if(dirtyAny.value){e.preventDefault();e.returnValue=""}});
-    window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth()});
+    window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth();if(!admin.value)setStaff(location.hash==="#/admins"?"admins":"couriers")});
     let d=null,missing=false,failed=false;
     if(admin.value&&G.repo&&G.token){
       try{const g=await ghGet("data/schedule.json");
@@ -750,13 +774,13 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     //FB-END
     const pubRaw=d;
     if(admin.value){const dr=jget(KD,null);if(dr&&(dr.couriers||dr.cells)){d=dr;dirty.value=true;src.value="черновик в этом браузере (не опубликован)";toast("Загружен несохранённый черновик.")}}
-    const legacy=!d.couriers&&!!d.names,st=normalize(d);
+    const legacy=!d.couriers&&!!d.names,all=normalizeAll(d),st=all.couriers;
     if(legacy)migrateLocal(d.start||todayISO());
     if(admin.value&&!st.comments.some(Boolean)&&CM.some(Boolean)){CM.forEach((v,i)=>{if(i<st.comments.length)st.comments[i]=v||""});dirty.value=true;toast("Комментарии перенесены в публичные данные. Нажмите «Опубликовать на GitHub».")}
-    st.start=monthStartISO(todayISO());S.value=st;nd.value=daysInMonth(st.start);buildCells();
-    baseline=JSON.stringify(serializeState(normalize(pubRaw),false,""));lastSnap=snap();dirty.value=lastSnap!==baseline;
+    const ms=monthStartISO(todayISO());all.couriers.start=ms;all.admins.start=ms;DS.couriers=all.couriers;DS.admins=all.admins;S.value=DS[staffType.value];nd.value=daysInMonth(ms);buildAll();
+    baseline=JSON.stringify(serializeFrom(normalizeAll(pubRaw),false,""));lastSnap=snap();dirty.value=lastSnap!==baseline;
     await loadOrdersRepo();
     setTimeout(()=>scrollToday(false),400)});
-  return{loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,CATS,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
+  return{catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
 }}).mount("#app");
 </script></body></html>
