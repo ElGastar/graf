@@ -212,6 +212,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
       <label class="f">Ветка<input v-model.trim="G.branch" @change="saveG"></label>
       <label class="f">Токен<span class="tok"><input :type="showTok?'text':'password'" v-model.trim="G.token" @change="saveG"><button class="ib sm" type="button" aria-label="Показать токен" @click="showTok=!showTok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
       <div class="hint" style="margin:0">Токен хранится только в этом браузере.</div>
+      <div class="f">Ссылка на график админов<span class="tok"><input readonly :value="adminLink"><button class="ib sm" type="button" aria-label="Копировать ссылку" @click="copyText(adminLink,'Ссылка скопирована')">⧉</button></span></div>
       <button class="sec" @click="testGh">Проверить подключение</button>
       <button class="sec" @click="resetDraft">Сбросить неопубликованные правки</button>
       <a v-if="!isFile" class="outl" href="#/" @click="logout">Выйти из редактора</a>
@@ -259,7 +260,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
           </template>
         </div>
         <div class="navrow">
-          <span class="mnav"><button class="today" :class="{on:staffType==='couriers'}" @click="setStaff('couriers')">Курьеры</button><button class="today" :class="{on:staffType==='admins'}" @click="setStaff('admins')">Админы</button></span>
+          <span v-if="editor" class="mnav"><button class="today" :class="{on:staffType==='couriers'}" @click="setStaff('couriers')">Курьеры</button><button class="today" :class="{on:staffType==='admins'}" @click="setStaff('admins')">Админы</button></span>
           <select v-if="!editMode" v-model.number="me" style="margin-bottom:12px">
             <option :value="-1">Показать всех</option>
             <option v-for="(n,i) in S.names" :key="i" :value="i">Я — {{n}}</option>
@@ -393,7 +394,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 const {createApp,ref,reactive,computed,onMounted}=Vue;
 const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
-const BUILD="2026-12-06-1";
+const BUILD="2026-12-06-2";
 const CATS_A=[{id:"a24",name:"Круглосуточные админы",icon:"🕛"},{id:"a12",name:"Админы 12 часов",icon:"🕐"},{id:"ah",name:"Помощь в выходные",icon:"🤝"}];
 const CATS_C=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -428,6 +429,7 @@ function guess(row){const p=row.map(parse).filter(Boolean);if(!p.length)return"m
 function parse(v){const m=/^\s*(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*$/.exec(v||"");if(!m)return null;const a=+m[1],b=+m[2];return a>24||b>24?null:[a,b]}
 createApp({template:document.getElementById("tpl").textContent,setup(){
   const DS=reactive({couriers:null,admins:null}),staffType=ref(location.hash==="#/admins"?"admins":"couriers");
+  const adminLink=computed(()=>location.href.split("#")[0]+"#/admins");
   const catList=computed(()=>staffType.value==="admins"?CATS_A:CATS_C);
   const T=computed(()=>staffType.value==="admins"?{one:"админ",few:"админа",many:"админов",head:"Админ",add:"Добавить админа",lab:"Админы",newName:"Админ",del:"Удалить админа?",title:"График админов",defCat:"a12",pfx:"a"}:{one:"курьер",few:"курьера",many:"курьеров",head:"Курьер",add:"Добавить курьера",lab:"Курьеры",newName:"Курьер",del:"Удалить курьера?",title:"График курьеров",defCat:"m",pfx:"c"});
   const loadErr=ref(""),retry=()=>location.reload(),clearToken=()=>{try{localStorage.removeItem(KG)}catch(e){}location.reload()},phoneFor=ref(null),popup=ref(null),KC="courier-comments-v1",CM=reactive(jget(KC,[])),nd=ref(31),S=ref(null),O=reactive(jget(KO,{})),G=reactive(Object.assign({repo:"",branch:"main",token:""},jget(KG,{})));
@@ -489,14 +491,13 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   function setStaff(type){
     if(staffType.value===type||!DS[type])return;
     syncOut();staffType.value=type;S.value=DS[type];me.value=-1;sel.clear();popup.value=null;phoneFor.value=null;pf.open=false;
-    if(!admin.value){const h=type==="admins"?"#/admins":"#/";if(location.hash!==h)location.hash=h}
     Vue.nextTick(()=>setTimeout(()=>scrollToday(false),60))}
   const monthLabel=computed(()=>S.value?MONTHS[+S.value.start.slice(5,7)-1]+" "+S.value.start.slice(0,4):"");
   const shiftMonth=d=>{const m=addMonths(S.value.start,d);setWindow(m,daysInMonth(m))};
   const goToday=()=>{const m=monthStartISO(todayISO());if(S.value.start!==m)setWindow(m,daysInMonth(m));Vue.nextTick(()=>requestAnimationFrame(()=>scrollToday(true)))};
   const listOf=(st,pub,cut)=>st.ids.map((id,i)=>{const sh={},x=st.store[id]||{};Object.keys(x).sort().forEach(d=>{if(!pub||d>=cut)sh[d]=x[d]});return{id,name:st.names[i],phone:st.phones[i],cat:st.cats[i],comment:st.comments[i],shifts:sh}});
   const serializeFrom=(ds,pub,cut)=>({v:2,couriers:listOf(ds.couriers,pub,cut),admins:listOf(ds.admins,pub,cut)});
-  function serialize(pub){syncAll();return serializeFrom(DS,pub,cutoffISO())}
+  function serializeSplit(pub){syncAll();const cut=cutoffISO();return{c:{v:2,couriers:listOf(DS.couriers,pub,cut)},a:{v:2,admins:listOf(DS.admins,pub,cut)}}}
   const snap=()=>{syncAll();return JSON.stringify(serializeFrom(DS,false,""))};
   let baseline="",lastSnap="";
   const undoStack=ref([]),undoN=computed(()=>undoStack.value.length);
@@ -505,16 +506,20 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     all.couriers.start=start;all.admins.start=start;DS.couriers=all.couriers;DS.admins=all.admins;S.value=DS[staffType.value];
     buildAll();sel.clear();popup.value=null;phoneFor.value=null;pf.open=false}
   function undo(){if(!undoStack.value.length)return;const prev=undoStack.value.pop();restore(prev);lastSnap=prev;dirty.value=prev!==baseline;saveDraft();toast("Изменение отменено")}
-  let archLoaded=false,archRaw="{}";
+  const ARCH={c:{path:"data/archive.json",loaded:false,raw:"{}",ds:()=>DS.couriers},a:{path:"data/archive-admins.json",loaded:false,raw:"{}",ds:()=>DS.admins}};
+  const archWanted=key=>admin.value||(key==="a"?staffType.value==="admins":staffType.value==="couriers");
   async function loadArchive(){
-    if(archLoaded)return true;
-    try{let a;
-      if(G.repo&&G.token&&admin.value){const r=await fetch("https://api.github.com/repos/"+G.repo+"/contents/data/archive.json?ref="+encodeURIComponent(G.branch||"main"),{cache:"no-store",headers:{Authorization:"Bearer "+G.token,Accept:"application/vnd.github.raw+json"}});
-        if(r.ok)a=await r.json();else if(r.status===404)a={};else return false}
-      else{const r=await fetch("data/archive.json?"+Date.now(),{cache:"no-store"});if(r.ok)a=await r.json();else if(r.status===404)a={};else return false}
-      syncAll();[DS.couriers,DS.admins].forEach(s=>Object.keys(a).forEach(id=>{if(s.ids.includes(id))s.store[id]=Object.assign({},a[id],s.store[id]||{})}));
-      archRaw=canon(a);archLoaded=true;buildAll();return true}
-    catch(e){return false}}
+    let ok=true;
+    for(const key of Object.keys(ARCH)){
+      const A=ARCH[key];if(A.loaded||!archWanted(key))continue;
+      try{let a;
+        if(G.repo&&G.token&&admin.value){const r=await fetch("https://api.github.com/repos/"+G.repo+"/contents/"+A.path+"?ref="+encodeURIComponent(G.branch||"main"),{cache:"no-store",headers:{Authorization:"Bearer "+G.token,Accept:"application/vnd.github.raw+json"}});
+          if(r.ok)a=await r.json();else if(r.status===404)a={};else{ok=false;continue}}
+        else{const r=await fetch(A.path+"?"+Date.now(),{cache:"no-store"});if(r.ok)a=await r.json();else if(r.status===404)a={};else{ok=false;continue}}
+        syncAll();const s=A.ds();Object.keys(a).forEach(id=>{if(s.ids.includes(id))s.store[id]=Object.assign({},a[id],s.store[id]||{})});
+        A.raw=canon(a);A.loaded=true}
+      catch(e){ok=false}}
+    buildAll();return ok}
   const dcl=k=>{const d=days.value[k];return{we:d.we,fri:d.fri}};
   const selMode=ref(false),sel=reactive(new Set());let anchor=null,dragging=false,dragAdd=true;
   const key=(i,k)=>i+":"+k,isSel=(i,k)=>sel.has(key(i,k)),order=()=>groups.value.flatMap(g=>g.rows);
@@ -681,7 +686,18 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     const sha=await ghSha(path);
     const p=await fetch("https://api.github.com/repos/"+G.repo+"/contents/"+path,{method:"PUT",headers:ghHead(),body:JSON.stringify({message,branch:G.branch||"main",sha:sha||undefined,content:btoa(unescape(encodeURIComponent(text)))})});
     if(!p.ok)throw new Error(p.status);const j=await p.json();return j.content&&j.content.sha}
-  let schedSha,ordSha;
+  async function loadFile(path){
+    let d=null,sha,missing=false,failed=false,from="";
+    if(admin.value&&G.repo&&G.token){
+      try{const g=await ghGet(path);
+        if(g.status===200&&g.data){d=g.data;sha=g.sha;from="GitHub (актуальные данные)"}
+        else if(g.status===404){missing=true;sha=null}
+        else failed=true}catch(e){failed=true}}
+    if(!d&&!missing){try{const r=await fetch(path+"?"+Date.now(),{cache:"no-store"});
+        if(r.ok){d=await r.json();failed=false;from="сайт GitHub Pages"}
+        else if(r.status===404)missing=true;else failed=true}catch(e){failed=true}}
+    return{d,sha,missing,failed,from}}
+  let schedSha,ordSha,admSha,admLast="";
   const ordersPayload=()=>{const o={};Object.keys(O).sort().forEach(d=>{if(Array.isArray(O[d])&&O[d].some(v=>v!==""&&v!=null))o[d]=O[d]});
     const bd={};Object.keys(gr.byDate).sort().forEach(d=>{const v=gr.byDate[d];if(v!==""&&v!=null)bd[d]=v});
     return{v:1,orders:o,growth:{all:+gr.all||0,byDate:bd}}};
@@ -703,17 +719,21 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       if(!force){
         const bad=[];
         const cs=await ghSha("data/schedule.json");if(schedSha===undefined?cs!==null:cs!==schedSha)bad.push("график");
+        const ca=await ghSha("data/admins.json");if(admSha===undefined?ca!==null:ca!==admSha)bad.push("график админов");
         if(ordDirty.value){const co=await ghSha("data/orders.json");if(ordSha===undefined?co!==null:co!==ordSha)bad.push("заказы")}
         if(bad.length){busy.value=false;
           if(confirm("Файл ("+bad.join(", ")+") в репозитории изменился после того, как вы открыли страницу: правка с другого устройства, из другой вкладки или вручную. Если опубликовать сейчас, эти изменения будут перезаписаны.\n\nОК — перезаписать. Отмена — остановиться (затем обновите страницу и проверьте график).")){await doPublish(true);return}
           toast("Публикация остановлена: в репозитории есть более новые изменения.",true);return}}
       const cut=cutoffISO();
-      const oldOf=()=>{const o={};[DS.couriers,DS.admins].forEach(sv=>sv.ids.forEach(id=>{const x={};Object.keys(sv.store[id]||{}).sort().forEach(d=>{if(d<cut)x[d]=sv.store[id][d]});if(Object.keys(x).length)o[id]=x}));return o};
-      let old=oldOf();
-      if(Object.keys(old).length&&!archLoaded){if(!(await loadArchive()))throw new Error("архив недоступен");old=oldOf()}
-      if(archLoaded||Object.keys(old).length){const c=canon(old);if(c!==archRaw){await putFile("data/archive.json",c,"Update archive");archRaw=c}}
-      schedSha=await putFile("data/schedule.json",JSON.stringify(serialize(true),null,1),"Update schedule");
-      baseline=snap();lastSnap=baseline;undoStack.value=[];localStorage.removeItem(KD);dirty.value=false;
+      const oldOf=key=>{const sv=ARCH[key].ds(),o={};sv.ids.forEach(id=>{const x={};Object.keys(sv.store[id]||{}).sort().forEach(d=>{if(d<cut)x[d]=sv.store[id][d]});if(Object.keys(x).length)o[id]=x});return o};
+      for(const key of ["c","a"]){const A=ARCH[key];let old=oldOf(key);
+        if(Object.keys(old).length&&!A.loaded){if(!(await loadArchive()))throw new Error("архив недоступен");old=oldOf(key)}
+        if(A.loaded||Object.keys(old).length){const c=canon(old);if(c!==A.raw){await putFile(A.path,c,"Update archive");A.raw=c}}}
+      const out=serializeSplit(true);
+      schedSha=await putFile("data/schedule.json",JSON.stringify(out.c,null,1),"Update schedule");
+      const admTxt=JSON.stringify(out.a,null,1);
+      if((DS.admins.ids.length||admSha)&&admTxt!==admLast){admSha=await putFile("data/admins.json",admTxt,"Update admins schedule");admLast=admTxt}
+            baseline=snap();lastSnap=baseline;undoStack.value=[];localStorage.removeItem(KD);dirty.value=false;
       if(ordDirty.value){
         try{ordSha=await putFile("data/orders.json",JSON.stringify(ordersPayload(),null,1),"Update orders");ordDirty.value=false;try{localStorage.removeItem(KOD)}catch(e){}}
         catch(e){toast("График опубликован, но заказы сохранить не удалось (код "+e.message+"). Нажмите «Опубликовать» ещё раз.",true);busy.value=false;return}}
@@ -757,21 +777,24 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false;phoneFor.value=null;op.open=false}});
     window.addEventListener("mouseup",()=>{dragging=false});
     window.addEventListener("beforeunload",e=>{if(dirtyAny.value){e.preventDefault();e.returnValue=""}});
-    window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth();if(!admin.value)setStaff(location.hash==="#/admins"?"admins":"couriers")});
-    let d=null,missing=false,failed=false;
-    if(admin.value&&G.repo&&G.token){
-      try{const g=await ghGet("data/schedule.json");
-        if(g.status===200&&g.data){d=g.data;schedSha=g.sha;src.value="GitHub (актуальные данные)"}
-        else if(g.status===404){missing=true;schedSha=null}
-        else failed=true}catch(e){failed=true}}
+    window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth();if(!admin.value&&(location.hash==="#/admins"?"admins":"couriers")!==staffType.value)location.reload()});
+    const wantC=admin.value||staffType.value==="couriers",wantA=admin.value||staffType.value==="admins";
+    const [rc,ra]=await Promise.all([wantC?loadFile("data/schedule.json"):null,wantA?loadFile("data/admins.json"):null]);
+    let d=rc?rc.d:{v:2,couriers:[]},admList=null;
+    if(rc){schedSha=rc.sha;src.value=rc.from||""}
+    if(ra){admSha=ra.sha;if(!rc)src.value=ra.from||""}
     //FB-START
-    if(!d&&!missing){try{const r=await fetch("data/schedule.json?"+Date.now(),{cache:"no-store"});
-        if(r.ok){d=await r.json();src.value="сайт GitHub Pages";failed=false}
-        else if(r.status===404)missing=true;else failed=true}catch(e){failed=true}}
-    if(!d){
-      if(missing&&!failed&&admin.value){d={v:2,couriers:[]};src.value="новый график (файл ещё не создан)"}
-      else{loadErr.value=failed?"Не удалось загрузить график. Проверьте интернет и нажмите «Повторить».":"График ещё не опубликован.";return}}
+    if(wantC&&!d){
+      if(rc.missing&&!rc.failed&&admin.value){d={v:2,couriers:[]};src.value="новый график (файл ещё не создан)"}
+      else{loadErr.value=rc.failed?"Не удалось загрузить график. Проверьте интернет и нажмите «Повторить».":"График ещё не опубликован.";return}}
+    if(wantA){
+      if(ra.d)admList=ra.d.admins||[];
+      else if(d&&d.admins)admList=d.admins;
+      else if(ra.missing&&admin.value)admList=[];
+      else{loadErr.value=ra.failed?"Не удалось загрузить график. Проверьте интернет и нажмите «Повторить».":"График админов ещё не опубликован.";return}}
     //FB-END
+    d.admins=wantA?(admList||d.admins||[]):[];
+    if(wantA&&ra&&ra.d)admLast=JSON.stringify({v:2,admins:listOf(normalizeAll({v:2,couriers:[],admins:admList}).admins,true,cutoffISO())},null,1);
     const pubRaw=d;
     if(admin.value){const dr=jget(KD,null);if(dr&&(dr.couriers||dr.cells)){d=dr;dirty.value=true;src.value="черновик в этом браузере (не опубликован)";toast("Загружен несохранённый черновик.")}}
     const legacy=!d.couriers&&!!d.names,all=normalizeAll(d),st=all.couriers;
@@ -781,6 +804,6 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     baseline=JSON.stringify(serializeFrom(normalizeAll(pubRaw),false,""));lastSnap=snap();dirty.value=lastSnap!==baseline;
     await loadOrdersRepo();
     setTimeout(()=>scrollToday(false),400)});
-  return{catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
+  return{adminLink,catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
 }}).mount("#app");
 </script></body></html>
