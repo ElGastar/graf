@@ -187,6 +187,25 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 .mnav .today.on{background:var(--acc);color:#fff}
 .chip.f{color:#0f766e}
 @media(prefers-color-scheme:dark){.chip.f{color:#5eead4}}
+.mbox.cash{max-width:440px}
+.ctab{width:100%}
+.ctab th,.ctab td{position:static;height:44px;padding:4px 10px;border-right:0;font-size:15px}
+.ctab thead th{background:var(--bg);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);height:36px}
+.ctab tbody th{text-align:left;font-weight:600;background:none}
+.ctab td input{width:100%;min-width:0;text-align:right;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.csum{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctab tfoot th,.ctab tfoot td{border-top:2px solid var(--line);border-bottom:0;background:var(--bg);font-weight:700}
+.ctab tfoot th{text-align:left}
+.ctotal{text-align:right;font-size:20px;font-weight:700;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mbox.cash{max-width:420px;width:100%;padding:14px;gap:8px;overflow:hidden;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+.mbox.cash .tw{flex:1 1 auto;min-height:0;overflow:auto;--rh:clamp(26px,calc((100vh - 230px)/11),44px);--rh:clamp(26px,calc((100dvh - 230px)/11),44px)}
+.chead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.chead .ctotal{font-size:22px}
+.ctab th,.ctab td{height:var(--rh);padding:2px 10px;font-size:clamp(13px,calc(var(--rh) * .42),16px)}
+.ctab td input{height:calc(var(--rh) - 6px);padding:0 10px;font-size:clamp(14px,calc(var(--rh) * .45),17px)}
+.ctab thead th{position:sticky;top:0;z-index:2;height:30px}
+.ctab tfoot th,.ctab tfoot td{position:sticky;bottom:0;z-index:2}
+.mbox.cash .selbar{flex-wrap:nowrap}.mbox.cash .selbar button{flex:1}
 </style></head><body><div id="app"></div><script type="text/x-template" id="tpl">
 <div v-if="!S" class="loading">
   <template v-if="loadErr">{{loadErr}}<br><button class="pub" style="margin-top:14px" @click="retry">Повторить</button>
@@ -202,6 +221,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
       <button class="pub" :disabled="busy" @click="publish">{{busy?"Публикую…":"Опубликовать"}}</button>
       <button class="ib" :class="{on:gearOpen}" aria-label="Настройки GitHub" @click="gearOpen=!gearOpen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </template>
+    <button class="ib" :style="editor?'':'margin-left:auto'" aria-label="Касса: подсчёт денег" title="Касса: подсчёт денег" @click="cashOpen=true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v5"/><path d="M9 7h6"/><rect x="2" y="10" width="20" height="10" rx="2"/><path d="M7 14h.01M11 14h.01M15 14h.01M7 17h10"/></svg></button>
   </header>
   <div class="hint" style="margin:10px 4px">Смена «8-20» — с 8:00 до 20:00, «20-8» — ночная, с 20:00 до 8:00 следующего дня.</div>
   <template v-if="gearOpen&&editor">
@@ -296,14 +316,15 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
       </template>
 
       <template v-else>
-        <div class="mrow"><span class="mnav"><button class="today sq2" aria-label="Предыдущий месяц" @click="shiftMonth(-1)">‹</button><b class="mlabel">{{monthLabel}}</b><button class="today sq2" aria-label="Следующий месяц" @click="shiftMonth(1)">›</button></span></div>
+        <div class="mrow"><span class="mnav"><button class="today sq2" aria-label="Предыдущий месяц" @click="shiftMonth(-1)">‹</button><b class="mlabel">{{monthLabel}}</b><button class="today sq2" aria-label="Следующий месяц" @click="shiftMonth(1)">›</button></span><button class="today" @click="goToday">Сегодня</button></div>
         <div class="card selbar">
-          <label>Общий прирост заказов, %: <input type="number" step="1" v-model.number="gr.all" @change="saveGr" style="width:80px"></label>
+          <label>Общий прирост заказов, %: <input type="number" step="1" v-model.number="gr.all" @focus="ordCheckpoint('ga')" @change="saveGr" style="width:80px"></label>
+          <button class="add alt" :disabled="!ordUndoN" @click="undoOrders"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>Отменить<span v-if="ordUndoN"> ({{ordUndoN}})</span></button>
           <span class="hint" style="margin:0;flex:1;min-width:220px">Заказы вносятся в колонку «Заказов»: скопируйте количество заказов по часам из 1С и нажмите «Вставить» над нужным днём (или встаньте в первую ячейку и нажмите Ctrl+V). Заказы в расчёте умножаются на (1 + прирост/100): было 200, прирост 10% — считаем 220. Для отдельного дня впишите свой процент в строке «Прирост, %».</span>
         </div>
         <div class="tw"><table class="two">
           <thead>
-            <tr><th class="sticky" rowspan="3">Час</th><th v-for="d in days" :key="d.k" colspan="3" :class="{we:d.we,fri:d.fri}">{{d.label}}<small>{{d.wd}}</small></th></tr>
+            <tr><th class="sticky" rowspan="3">Час</th><th v-for="d in days" :key="d.k" :data-k="d.k" colspan="3" :class="{we:d.we,fri:d.fri}">{{d.label}}<small>{{d.wd}}</small></th></tr>
             <tr><template v-for="d in days" :key="d.k">
               <th :class="{we:d.we,fri:d.fri}"><small>Курьеров <button class="cp" title="Копировать столбец «Курьеров»" @click="copyCol(d.k,'c')">⧉</button></small></th>
               <th :class="{we:d.we,fri:d.fri}"><small>Заказов <button class="cp" title="Копировать столбец «Заказов»" @click="copyCol(d.k,'o')">⧉</button></small><button class="mini" title="Вставить заказы из буфера обмена (например, из 1С)" @click="pasteOrders(d.k)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Вставить</button></th>
@@ -364,6 +385,23 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     </div>
   </Transition>
   <Transition name="fade">
+    <div v-if="cashOpen" class="modal" @click.self="cashOpen=false">
+      <div class="mbox cash">
+        <div class="chead"><b>Подсчёт кассы</b><span class="ctotal">{{fmtMoney(cashTotal)}} ₽</span></div>
+        <div class="tw"><table class="ctab">
+          <thead><tr><th>Номинал</th><th>Количество</th><th>Сумма</th></tr></thead>
+          <tbody><tr v-for="r in cashRows" :key="r.d">
+            <th>{{fmtMoney(r.d)}} ₽</th>
+            <td><input class="cash-in" inputmode="numeric" placeholder="0" :value="r.n||''" @focus="$event.target.select()" @input="setCash(r.d,$event)" @keydown.enter.prevent="cashNext($event)"></td>
+            <td class="csum">{{r.n?fmtMoney(r.sum)+" ₽":"—"}}</td>
+          </tr></tbody>
+          <tfoot><tr><th>Итого</th><td class="csum">{{cashCount}} шт.</td><td class="ctotal">{{fmtMoney(cashTotal)}} ₽</td></tr></tfoot>
+        </table></div>
+        <div class="selbar"><button :disabled="!cashTotal" @click="clearCash">Очистить</button><button class="pub" @click="cashOpen=false">Закрыть</button></div>
+      </div>
+    </div>
+  </Transition>
+  <Transition name="fade">
     <div v-if="phoneFor!==null&&S.names[phoneFor]!==undefined" class="modal" @click.self="phoneFor=null">
       <div class="mbox">
         <b>{{S.names[phoneFor]}}</b>
@@ -394,7 +432,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 const {createApp,ref,reactive,computed,onMounted}=Vue;
 const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
-const BUILD="2026-12-06-2";
+const BUILD="2026-12-13-1";
 const CATS_A=[{id:"a24",name:"Круглосуточные админы",icon:"🕛"},{id:"a12",name:"Админы 12 часов",icon:"🕐"},{id:"ah",name:"Помощь в выходные",icon:"🤝"}];
 const CATS_C=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -404,6 +442,7 @@ const fmtISO=dt=>dt.getFullYear()+"-"+pad2(dt.getMonth()+1)+"-"+pad2(dt.getDate(
 const isoAdd=(iso,d)=>{const dt=new Date(iso+"T12:00:00");dt.setDate(dt.getDate()+d);return fmtISO(dt)};
 const todayISO=()=>fmtISO(new Date());
 const newId=(pf="c")=>pf+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const DENOMS=[5000,2000,1000,500,200,100,50,10,5,2,1];
 const MONTHS=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
 const monthStartISO=iso=>iso.slice(0,8)+"01";
 const daysInMonth=iso=>new Date(+iso.slice(0,4),+iso.slice(5,7),0).getDate();
@@ -432,6 +471,14 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const adminLink=computed(()=>location.href.split("#")[0]+"#/admins");
   const catList=computed(()=>staffType.value==="admins"?CATS_A:CATS_C);
   const T=computed(()=>staffType.value==="admins"?{one:"админ",few:"админа",many:"админов",head:"Админ",add:"Добавить админа",lab:"Админы",newName:"Админ",del:"Удалить админа?",title:"График админов",defCat:"a12",pfx:"a"}:{one:"курьер",few:"курьера",many:"курьеров",head:"Курьер",add:"Добавить курьера",lab:"Курьеры",newName:"Курьер",del:"Удалить курьера?",title:"График курьеров",defCat:"m",pfx:"c"});
+  const KCASH="courier-cash-v1",cash=reactive(jget(KCASH,{})),cashOpen=ref(false);
+  const fmtMoney=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,"\u00A0");
+  const cashRows=computed(()=>DENOMS.map(d=>{const n=+cash[d]||0;return{d,n,sum:d*n}}));
+  const cashTotal=computed(()=>cashRows.value.reduce((a,r)=>a+r.sum,0));
+  const cashCount=computed(()=>cashRows.value.reduce((a,r)=>a+r.n,0));
+  function setCash(d,e){const n=Math.min(9999999,parseInt(String(e.target.value).replace(/\D/g,""),10)||0);e.target.value=n?String(n):"";cash[d]=n;jset(KCASH,cash)}
+  function clearCash(){if(!confirm("Очистить все количества?"))return;DENOMS.forEach(d=>{cash[d]=0});jset(KCASH,cash)}
+  function cashNext(e){const els=[...document.querySelectorAll(".cash-in")],i=els.indexOf(e.target);(els[i+1]||els[0]).focus()}
   const loadErr=ref(""),retry=()=>location.reload(),clearToken=()=>{try{localStorage.removeItem(KG)}catch(e){}location.reload()},phoneFor=ref(null),popup=ref(null),KC="courier-comments-v1",CM=reactive(jget(KC,[])),nd=ref(31),S=ref(null),O=reactive(jget(KO,{})),G=reactive(Object.assign({repo:"",branch:"main",token:""},jget(KG,{})));
   const isFile=location.protocol==="file:",isAdm=()=>isFile||location.hash==="#/admin",admin=ref(isAdm()),tab=ref(0),me=ref(-1),dirty=ref(false),busy=ref(false),msg=ref(""),isErr=ref(false);
   let timer;
@@ -460,10 +507,10 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const saveGr=()=>{jset(KGR,gr);markOrd()};
   const isoOf=k=>isoAdd(S.value.start,k);
   const grGet=k=>gr.byDate[isoOf(k)]??"";
-  const grSet=(k,v)=>{const d=isoOf(k);if(v===""||v==null)delete gr.byDate[d];else gr.byDate[d]=v;saveGr()};
+  const grSet=(k,v)=>{ordCheckpoint("g:"+k);const d=isoOf(k);if(v===""||v==null)delete gr.byDate[d];else gr.byDate[d]=v;saveGr()};
   const gOf=k=>{const v=gr.byDate[isoOf(k)];return(v===""||v==null||isNaN(+v))?(+gr.all||0):+v};
   const oGet=(k,h)=>{const r=O[isoOf(k)];return r?r[h]:""};
-  const oSet=(k,h,v)=>{const d=isoOf(k);(O[d]||(O[d]=Array(24).fill("")))[h]=String(v).trim();saveO();markOrd()};
+  const oSet=(k,h,v)=>{ordCheckpoint("c:"+k+":"+h);const d=isoOf(k);(O[d]||(O[d]=Array(24).fill("")))[h]=String(v).trim();saveO();markOrd()};
   const cut=()=>8;
   const cutH=computed(()=>cut());
   const planBase=(k,h)=>(+oGet(k,h)||0)*(1+gOf(k)/100);
@@ -559,7 +606,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     const val=v=>v===""?"":cleanNum(v);
     if(labeled)return{labeled:true,rows:g.map(r=>{const m=HOURLBL.exec(r[0]);return{h:m?+m[1]:null,vals:r.slice(1).map(val)}})};
     return{labeled:false,rows:g.map(r=>({h:null,vals:r.map(val)}))}}
-  function applyOrders(t,k0,h0){
+  function applyOrders(t,k0,h0){ordCheckpoint("b"+Math.random());ordBusy=true;try{return applyOrders0(t,k0,h0)}finally{ordBusy=false}}
+  function applyOrders0(t,k0,h0){
     const p=parseOrders(t);let ok=0,bad=0,empty=0;
     const put=(k,h,v)=>{if(v===null){bad++;return}oSet(k,h,v);if(v==="")empty++;else ok++};
     if(p.labeled){
@@ -602,12 +650,12 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     catch(e){toast("Не удалось подключиться (код "+e.message+"). Проверьте репозиторий и токен.",true)}}
   function scrollToday(smooth){
     const wrap=document.querySelector(".tw");if(!wrap||!S.value)return;
-    const k=Math.min(Math.max(todayIdx.value,0),nd.value-1),th=wrap.querySelector('th[data-k="'+k+'"]'),nm=wrap.querySelector("th.nm");
+    const k=Math.min(Math.max(todayIdx.value,0),nd.value-1),th=wrap.querySelector('th[data-k="'+k+'"]'),nm=wrap.querySelector("th.nm")||wrap.querySelector("th.sticky");
     if(!th||!nm)return;
     const dx=th.getBoundingClientRect().left-nm.getBoundingClientRect().right;
     if(Math.abs(dx)>1)wrap.scrollBy({left:Math.round(dx),behavior:smooth?"smooth":"auto"})}
   Vue.watch(cur,v=>{if(v===2)setStaff("couriers")});
-  Vue.watch(cur,()=>setTimeout(()=>{if(cur.value===0)scrollToday(false)},300));
+  Vue.watch(cur,()=>setTimeout(()=>{if(cur.value===0||cur.value===2)scrollToday(false)},300));
   const drag=reactive({from:null,over:null});
   function dragStart(i,e){drag.from=i;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(i));const tr=e.target.closest("tr");if(tr)e.dataTransfer.setDragImage(tr,20,20)}
   function dragOver(i,e){if(drag.from===null||S.value.cats[i]!==S.value.cats[drag.from])return;e.preventDefault();e.dataTransfer.dropEffect="move";drag.over=i}
@@ -705,12 +753,32 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     Object.keys(O).forEach(k=>delete O[k]);Object.assign(O,data.orders||{});
     const g=data.growth||{};gr.all=+g.all||0;Object.keys(gr.byDate).forEach(k=>delete gr.byDate[k]);Object.assign(gr.byDate,g.byDate||{});
     jset(KO,O);jset(KGR,gr)}
+  const ordCanonFrom=(o,all,b)=>{const oo={};Object.keys(o||{}).sort().forEach(d=>{if(Array.isArray(o[d])&&o[d].some(v=>v!==""&&v!=null))oo[d]=o[d].map(v=>v==null?"":String(v))});
+    const bb={};Object.keys(b||{}).sort().forEach(d=>{const v=b[d];if(v!==""&&v!=null)bb[d]=String(v)});return JSON.stringify({o:oo,a:+all||0,b:bb})};
+  const ordCanon=()=>ordCanonFrom(O,gr.all,gr.byDate);
+  let ordBase=null,ordLastKey="",ordLastT=0,ordBusy=false;
+  const ordStack=ref([]),ordUndoN=computed(()=>ordStack.value.length);
+  function ordCheckpoint(key){
+    if(ordBusy)return;
+    const now=Date.now();if(key===ordLastKey&&now-ordLastT<1500){ordLastT=now;return}
+    ordLastKey=key;ordLastT=now;
+    const sn=ordCanon(),st=ordStack.value;if(st[st.length-1]!==sn){st.push(sn);if(st.length>60)st.shift()}}
+  function undoOrders(){
+    const st=ordStack.value,cur=ordCanon();
+    while(st.length&&st[st.length-1]===cur)st.pop();
+    if(!st.length)return toast("Нечего отменять.");
+    const prev=JSON.parse(st.pop());
+    Object.keys(O).forEach(k=>delete O[k]);Object.keys(prev.o).forEach(d=>{O[d]=prev.o[d].slice()});
+    gr.all=prev.a;Object.keys(gr.byDate).forEach(k=>delete gr.byDate[k]);Object.assign(gr.byDate,prev.b);
+    jset(KO,O);jset(KGR,gr);ordLastKey="";
+    if(ordBase!==null){ordDirty.value=ordCanon()!==ordBase;try{if(ordDirty.value)localStorage.setItem(KOD,"1");else localStorage.removeItem(KOD)}catch(e){}}
+    toast("Изменение отменено")}
   async function loadOrdersRepo(){
     if(!(admin.value&&G.repo&&G.token))return;
     try{const g=await ghGet("data/orders.json");
-      if(g.status===404){ordSha=null;if(Object.keys(O).length||+gr.all||Object.keys(gr.byDate).length)markOrd();return}
+      if(g.status===404){ordSha=null;ordBase=ordCanonFrom({},0,{});if(Object.keys(O).length||+gr.all||Object.keys(gr.byDate).length)markOrd();return}
       if(g.status!==200||!g.data)return;
-      ordSha=g.sha;if(!ordDirty.value)applyOrdersData(g.data)}catch(e){}}
+      ordSha=g.sha;{const gg=g.data.growth||{};ordBase=ordCanonFrom(g.data.orders,gg.all,gg.byDate)}if(!ordDirty.value)applyOrdersData(g.data)}catch(e){}}
   async function doPublish(force){
     if(!G.repo||!G.token)return toast("Укажите репозиторий и токен в настройках GitHub.",true);
     busy.value=true;
@@ -735,7 +803,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       if((DS.admins.ids.length||admSha)&&admTxt!==admLast){admSha=await putFile("data/admins.json",admTxt,"Update admins schedule");admLast=admTxt}
             baseline=snap();lastSnap=baseline;undoStack.value=[];localStorage.removeItem(KD);dirty.value=false;
       if(ordDirty.value){
-        try{ordSha=await putFile("data/orders.json",JSON.stringify(ordersPayload(),null,1),"Update orders");ordDirty.value=false;try{localStorage.removeItem(KOD)}catch(e){}}
+        try{ordSha=await putFile("data/orders.json",JSON.stringify(ordersPayload(),null,1),"Update orders");ordBase=ordCanon();ordStack.value=[];ordDirty.value=false;try{localStorage.removeItem(KOD)}catch(e){}}
         catch(e){toast("График опубликован, но заказы сохранить не удалось (код "+e.message+"). Нажмите «Опубликовать» ещё раз.",true);busy.value=false;return}}
       toast("Опубликовано. У курьеров изменения появятся через 1–2 минуты.");
     }catch(e){toast("Не удалось опубликовать (код "+e.message+"). Проверьте репозиторий, ветку и права токена.",true)}
@@ -774,7 +842,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   onMounted(async()=>{
     checkAuth();
     setInterval(()=>{now.value=new Date()},60000);
-    window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false;phoneFor.value=null;op.open=false}});
+    window.addEventListener("keydown",e=>{if(e.key==="Escape"){popup.value=null;gearOpen.value=false;pf.open=false;phoneFor.value=null;op.open=false;cashOpen.value=false}});
     window.addEventListener("mouseup",()=>{dragging=false});
     window.addEventListener("beforeunload",e=>{if(dirtyAny.value){e.preventDefault();e.returnValue=""}});
     window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth();if(!admin.value&&(location.hash==="#/admins"?"admins":"couriers")!==staffType.value)location.reload()});
@@ -804,6 +872,6 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     baseline=JSON.stringify(serializeFrom(normalizeAll(pubRaw),false,""));lastSnap=snap();dirty.value=lastSnap!==baseline;
     await loadOrdersRepo();
     setTimeout(()=>scrollToday(false),400)});
-  return{adminLink,catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
+  return{cashOpen,cashRows,cashTotal,cashCount,fmtMoney,setCash,clearCash,cashNext,ordUndoN,undoOrders,ordCheckpoint,adminLink,catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish};
 }}).mount("#app");
 </script></body></html>
