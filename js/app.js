@@ -2,7 +2,7 @@ const EMBED={"v": 2, "couriers": [{"id": "c001", "name": "Курьер 1", "phon
 const {createApp,ref,reactive,computed,onMounted}=Vue;
 const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
-const BUILD="2026-12-31-1";
+const BUILD="2026-12-31-2";
 const CATS_A=[{id:"a24",name:"Круглосуточные админы",icon:"🕛"},{id:"a12",name:"Админы 12 часов",icon:"🕐"},{id:"ah",name:"Помощь в выходные",icon:"🤝"}];
 const CATS_C=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{if(k!=="courier-gh-v1")return d;try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -472,7 +472,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     window.addEventListener("hashchange",()=>{admin.value=isAdm();tab.value=0;checkAuth();if(!admin.value&&(location.hash==="#/admins"?"admins":"couriers")!==staffType.value)location.reload()});
     const wantC=admin.value||staffType.value==="couriers",wantA=admin.value||staffType.value==="admins";
     const [rc,ra]=await Promise.all([wantC?loadFile("data/schedule.json"):null,wantA?loadFile("data/admins.json"):null]);
-    let d=rc?rc.d:{v:2,couriers:[]},admList=null;
+    let d=rc?rc.d:{v:2,couriers:[]},admList=ra&&ra.d?(ra.d.admins||[]):null;
     if(rc){schedSha=rc.sha;src.value=rc.from||""}
     if(ra){admSha=ra.sha;if(!rc)src.value=ra.from||""}
     if(!d){d=EMBED;src.value="пример"}
