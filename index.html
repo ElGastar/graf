@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>График курьеров</title><link rel="stylesheet" href="css/style.css?v=2026-12-30-1">
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>График курьеров</title><link rel="stylesheet" href="css/style.css?v=2026-12-30-2">
 </head><body><div id="app"></div><script type="text/x-template" id="tpl">
 <div v-if="!S" class="loading">
   <template v-if="loadErr">{{loadErr}}<br><button class="pub" style="margin-top:14px" @click="retry">Повторить</button>
@@ -200,9 +200,11 @@
             <td><input class="cash-in" inputmode="numeric" placeholder="0" :value="r.n||''" @focus="$event.target.select()" @input="setCash(r.d,$event)" @keydown.enter.prevent="cashNext($event)"></td>
             <td class="csum">{{r.n?fmtMoney(r.sum)+" ₽":"—"}}</td>
           </tr></tbody>
-          <tfoot><tr><th>Итого</th><td class="csum">{{cashCount}} шт.</td><td class="ctotal">{{fmtMoney(cashGrand)}} ₽</td></tr></tfoot>
+          <tfoot><tr><th>Итого</th><td class="csum">{{cashCount}} шт.</td><td class="ctotal">{{fmtMoney(cashGrand)}} ₽</td></tr>
+            <tr><th>Факт ДС в кассе</th><td colspan="2"><input class="cash-in" inputmode="decimal" placeholder="введите сумму" :value="cash.fact||''" @focus="$event.target.select()" @input="setFact($event)"></td></tr>
+            <tr><th>Разница</th><td colspan="2" class="ctotal" :style="{color:factDiff>0?'#1a8f3c':factDiff<0?'#d32f2f':''}">{{factDiff===null?"—":(factDiff>0?"+":factDiff<0?"−":"")+fmtMoney(Math.abs(factDiff))+" ₽"+(factDiff>0?" (излишек)":factDiff<0?" (недостача)":" (сходится)")}}</td></tr></tfoot>
         </table></div>
-        <div class="selbar"><button @click="minusOpen=true">− Минус<span v-if="minusRows.length"> · {{fmtMoney(minusTotal)}} ₽</span></button><button :disabled="!cashTotal" @click="clearCash">Очистить</button><button class="pub" @click="cashOpen=false">Закрыть</button></div>
+        <div class="selbar"><button @click="minusOpen=true">− Минус<span v-if="minusRows.length"> · {{fmtMoney(minusTotal)}} ₽</span></button><button :disabled="!cashTotal&&!cash.fact" @click="clearCash">Очистить</button><button class="pub" @click="cashOpen=false">Закрыть</button></div>
       </div>
     </div>
   </Transition>
@@ -254,4 +256,4 @@
 </script><script src="vendor/vue.global.prod.js"></script>
 <script>window.Vue||document.write('<script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"><\/script>')</script>
 <script>window.Vue||document.write('<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"><\/script>')</script>
-<script>if(!window.Vue){document.getElementById("app").innerHTML='<div style="padding:40px;text-align:center;font-family:system-ui,sans-serif;color:#555">Не удалось загрузить библиотеку Vue. Проверьте интернет и обновите страницу (Ctrl+F5).<br><br>Администратору: положите файл <b>vendor/vue.global.prod.js</b> рядом с index.html.</div>'}</script><script src="js/app.js?v=2026-12-30-1"></script></body></html>
+<script>if(!window.Vue){document.getElementById("app").innerHTML='<div style="padding:40px;text-align:center;font-family:system-ui,sans-serif;color:#555">Не удалось загрузить библиотеку Vue. Проверьте интернет и обновите страницу (Ctrl+F5).<br><br>Администратору: положите файл <b>vendor/vue.global.prod.js</b> рядом с index.html.</div>'}</script><script src="js/app.js?v=2026-12-30-2"></script></body></html>
