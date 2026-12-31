@@ -2,7 +2,7 @@ const EMBED={"v": 2, "couriers": [{"id": "c001", "name": "Курьер 1", "phon
 const {createApp,ref,reactive,computed,onMounted}=Vue;
 const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
-const BUILD="2026-12-30-2";
+const BUILD="2026-12-31-1";
 const CATS_A=[{id:"a24",name:"Круглосуточные админы",icon:"🕛"},{id:"a12",name:"Админы 12 часов",icon:"🕐"},{id:"ah",name:"Помощь в выходные",icon:"🤝"}];
 const CATS_C=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{if(k!=="courier-gh-v1")return d;try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -489,6 +489,6 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     setTimeout(()=>scrollToday(false),400)});
   const setFact=e=>{const v=e.target.value.replace(/[^\d.,]/g,"").slice(0,12);e.target.value=v;cash.fact=v;markCash()};
 const factNum=computed(()=>parseFloat(String(cash.fact||"").replace(",",".")));
-const factDiff=computed(()=>Number.isFinite(factNum.value)?Math.round((factNum.value-cashGrand.value)*100)/100:null);
+const factDiff=computed(()=>Number.isFinite(factNum.value)?Math.round((cashGrand.value-factNum.value)*100)/100:null);
 return{cash,setFact,factDiff,minusOpen,minusRows,minusTotal,cashGrand,addMinus,delMinus,setMinusSum,setMinusName,minusEnter,cashOpen,cashRows,cashTotal,cashCount,fmtMoney,setCash,clearCash,cashNext,ordUndoN,undoOrders,ordCheckpoint,adminLink,catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish,hs,openHist,showDiff};
 }}).mount("#app");
