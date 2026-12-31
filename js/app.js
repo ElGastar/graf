@@ -2,7 +2,7 @@ const EMBED={"v": 2, "couriers": [{"id": "c001", "name": "Курьер 1", "phon
 const {createApp,ref,reactive,computed,onMounted}=Vue;
 const KO="courier-orders-v3",KD="courier-draft-v1",KG="courier-gh-v1",DAYS=14,WD=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
 const blank=()=>Array.from({length:DAYS},()=>Array(24).fill(""));
-const BUILD="2026-12-30-1";
+const BUILD="2026-12-30-2";
 const CATS_A=[{id:"a24",name:"Круглосуточные админы",icon:"🕛"},{id:"a12",name:"Админы 12 часов",icon:"🕐"},{id:"ah",name:"Помощь в выходные",icon:"🤝"}];
 const CATS_C=[{id:"m",name:"Утренние курьеры",icon:"🌅"},{id:"d",name:"Дневные курьеры",icon:"☀️"},{id:"e",name:"Вечерние курьеры",icon:"🌆"},{id:"n",name:"Ночные курьеры",icon:"🌙"}];
 const jget=(k,d)=>{if(k!=="courier-gh-v1")return d;try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
@@ -63,7 +63,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
   const cashTotal=computed(()=>cashRows.value.reduce((a,r)=>a+r.sum,0));
   const cashCount=computed(()=>cashRows.value.reduce((a,r)=>a+r.n,0));
   function setCash(d,e){const n=Math.min(9999999,parseInt(String(e.target.value).replace(/\D/g,""),10)||0);e.target.value=n?String(n):"";cash[d]=n;jset(KCASH,cash);markCash()}
-  function clearCash(){if(!confirm("Очистить все количества?"))return;DENOMS.forEach(d=>{cash[d]=0});jset(KCASH,cash);markCash()}
+  function clearCash(){if(!confirm("Очистить все количества?"))return;DENOMS.forEach(d=>{cash[d]=0});cash.fact="";jset(KCASH,cash);markCash()}
   function cashNext(e){const els=[...document.querySelectorAll(".cash-in")],i=els.indexOf(e.target);(els[i+1]||els[0]).focus()}
   const loadErr=ref(""),retry=()=>location.reload(),clearToken=()=>{try{localStorage.removeItem(KG)}catch(e){}location.reload()},phoneFor=ref(null),popup=ref(null),KC="courier-comments-v1",CM=reactive(jget(KC,[])),nd=ref(31),S=ref(null),O=reactive(jget(KO,{})),G=reactive(Object.assign({repo:"",branch:"main",token:""},jget(KG,{})));
   const isFile=true,isAdm=()=>isFile||location.hash==="#/admin",admin=ref(isAdm()),tab=ref(0),me=ref(-1),dirty=ref(false),busy=ref(false),msg=ref(""),isErr=ref(false);
@@ -307,7 +307,7 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
       if(g.status===404){cashSha=null;if(cashTotal.value||minusRows.length)markCash();return}
       if(g.status!==200||!g.data)return;
       cashSha=g.sha;if(cashDirty.value)return;
-      DENOMS.forEach(d=>{cash[d]=+(g.data.cash||{})[d]||0});minusRows.splice(0,minusRows.length,...(g.data.minus||[]));
+      DENOMS.forEach(d=>{cash[d]=+(g.data.cash||{})[d]||0});cash.fact=(g.data.cash||{}).fact||"";minusRows.splice(0,minusRows.length,...(g.data.minus||[]));
       jset(KCASH,cash);jset(KMINUS,minusRows)}catch(e){}}
   const saveO=()=>jset(KO,O),saveG=()=>jset(KG,G);
   (()=>{if(localStorage.getItem(KO))return;const old=jget("courier-orders-v2",null);if(!old||typeof old!=="object")return;
@@ -487,5 +487,8 @@ createApp({template:document.getElementById("tpl").textContent,setup(){
     baseline=JSON.stringify(serializeFrom(normalizeAll(pubRaw),false,""));lastSnap=snap();dirty.value=lastSnap!==baseline;
     await loadOrdersRepo();await loadCashRepo();
     setTimeout(()=>scrollToday(false),400)});
-  return{minusOpen,minusRows,minusTotal,cashGrand,addMinus,delMinus,setMinusSum,setMinusName,minusEnter,cashOpen,cashRows,cashTotal,cashCount,fmtMoney,setCash,clearCash,cashNext,ordUndoN,undoOrders,ordCheckpoint,adminLink,catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish,hs,openHist,showDiff};
+  const setFact=e=>{const v=e.target.value.replace(/[^\d.,]/g,"").slice(0,12);e.target.value=v;cash.fact=v;markCash()};
+const factNum=computed(()=>parseFloat(String(cash.fact||"").replace(",",".")));
+const factDiff=computed(()=>Number.isFinite(factNum.value)?Math.round((factNum.value-cashGrand.value)*100)/100:null);
+return{cash,setFact,factDiff,minusOpen,minusRows,minusTotal,cashGrand,addMinus,delMinus,setMinusSum,setMinusName,minusEnter,cashOpen,cashRows,cashTotal,cashCount,fmtMoney,setCash,clearCash,cashNext,ordUndoN,undoOrders,ordCheckpoint,adminLink,catList,T,staffType,setStaff,loadErr,retry,clearToken,dirtyAny,op,opInfo,pasteOrders,applyOp,hasGr,undo,undoN,todayIdx,editMode,phoneFor,copyText,mark,onPasteShift,oGet,oSet,grGet,grSet,goToday,monthLabel,shiftMonth,src,resetDraft,BUILD,CYC,pfHint,lastDay,WK,pf,pfCount,openPattern,toggleOff,applyPattern,cnt,cutH,drag,dragStart,dragOver,dragEnd,dropRow,scrollToday,gearOpen,showTok,dayOpts,info,testGh,copyCol,popup,vdays,ended,nd,gr,saveGr,planTxt,onPaste,selMode,sel,clipN,isSel,cellDown,cellEnter,toggleCol,toggleRow,toggleSelMode,copyCells,pasteCells,clearCells,dcl,auth,pw,pw2,editor,login,setup,checkAuth,logout,isFile,groups,S,O,G,admin,tab,tabs,cur,me,dirty,busy,msg,isErr,days,myShifts,L,ratio,heat,chipClass,tel,parse,touch,saveO,saveG,addCourier,removeCourier,publish,hs,openHist,showDiff};
 }}).mount("#app");
